@@ -2,21 +2,9 @@ name: Refresh Analytics Hourly
 # Manual refresh trigger: 2026-10-01
 
 on:
-  # Hourly refresh; GitHub Actions scheduled jobs may be delayed.
-  schedule:
-    - cron: '7 * * * *'
-
-  # Manual recovery remains available.
+  # Automatic schedules paused by request (2026-10-21).
+  # Run manually from GitHub Actions when needed.
   workflow_dispatch:
-
-  # Any change to the fetcher or this workflow immediately validates the
-  # refresh path instead of waiting for the next scheduled run.
-  push:
-    branches:
-      - main
-    paths:
-      - 'fetch_analytics.py'
-      - '.github/workflows/refresh-analytics.yml'
 
 permissions:
   contents: write
