@@ -154,7 +154,7 @@ def filter_app_rows(rows):
         if row_app_id and row_app_id != str(APP_ID):
             dropped += 1
             continue
-        row_date = str(row.get("Date", "") or "").strip()
+        row_date = str(row.get("Event Date") or row.get("Date") or "").strip()
         if row_date and (row_date < REPORT_START or row_date > REPORT_END):
             continue
         filtered.append(row)
@@ -524,7 +524,7 @@ def main():
         total_deletes = 0
 
         for row in unique_inst:
-            evt = row.get('Event', '')
+            evt = row.get('Event Sub Type') or row.get('Event') or ''
             counts = int(row.get('Counts', '0') or '0')
             date = row.get('Date', '')
             territory = row.get('Territory', '')
@@ -587,6 +587,7 @@ def main():
         "active_by_plan": {},
         "raw_events": [],
         "raw_state": [],
+        "churn": {"available": False},
     }
 
     # Fetch subscription product info from ASC
@@ -637,19 +638,53 @@ def main():
         events_by_date = defaultdict(int)
         events_by_country = defaultdict(int)
         total_events = 0
-
+        churn_by_type = defaultdict(int)
+        churn_by_date = defaultdict(int)
+        churn_by_plan = defaultdict(int)
+        churn_by_reason = defaultdict(int)
+        churn_by_country = defaultdict(int)
         for row in unique:
             counts = int(row.get('Counts', '0') or '0')
             total_events += counts
-            events_by_type[row.get('Event', '')] += counts
-            events_by_date[row.get('Date', '')] += counts
+            event = row.get('Event Sub Type') or row.get('Event') or 'Unknown'
+            day = row.get('Event Date') or row.get('Date') or ''
+            grouping = (row.get('Event Grouping') or '').strip().lower()
+            kind = event.strip().lower()
+            events_by_type[event] += counts
+            if day:
+                events_by_date[day] += counts
             events_by_country[row.get('Territory', '')] += counts
+            category = None
+            if kind.startswith('voluntary churn from free trial'):
+                category = 'trial_cancellations'
+            elif kind.startswith('voluntary churn') or grouping == 'voluntary churn':
+                category = 'other_voluntary_churn'
+            elif kind.startswith('involuntary churn') or grouping == 'involuntary churn':
+                category = 'billing_churn'
+            if category:
+                churn_by_type[category] += counts
+                if day:
+                    churn_by_date[day] += counts
+                churn_by_plan[row.get('Subscription Name') or 'Unknown'] += counts
+                churn_by_country[row.get('Territory') or 'Unknown'] += counts
+                churn_by_reason[row.get('Cancellation Reason') or row.get('Cancel Reason') or 'Unavailable'] += counts
 
         subscription_data["total_events"] = total_events
         subscription_data["events_by_type"] = dict(sorted(events_by_type.items(), key=lambda x: -x[1]))
         subscription_data["events_by_date"] = dict(sorted(events_by_date.items()))
         subscription_data["events_by_country"] = dict(sorted(events_by_country.items(), key=lambda x: -x[1]))
         subscription_data["raw_events"] = unique[:50]
+        subscription_data["churn"] = {
+            "available": bool(unique) and all(
+                (r.get("Event Sub Type") or r.get("Event Grouping")) and
+                (r.get("Event Date") or r.get("Date")) for r in unique),
+            "by_type": dict(churn_by_type),
+            "by_date": dict(sorted(churn_by_date.items())),
+            "by_plan": dict(churn_by_plan),
+            "by_country": dict(churn_by_country),
+            "by_reason": dict(churn_by_reason),
+            "latest_event_date": max(events_by_date, default=None),
+        }
         print(f"  Events: {total_events} | Types: {dict(events_by_type)}")
 
     # Process subscription state (active subscribers)
