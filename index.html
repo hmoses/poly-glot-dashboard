@@ -282,7 +282,7 @@ footer a { color: var(--accent); }
   <p class="hero-meta" style="margin-top:6px;font-weight:700;color:var(--green)">Reporting period: <span id="hero-reporting-period">September 18, 2026 – today (Pacific)</span> · Daily Apple reports</p>
   <p class="hero-meta" id="hero-data-coverage" style="margin-top:6px">Some report types may have a later publishing delay.</p>
   <p class="hero-meta">Last updated: <span id="last-updated">loading...</span></p>
-  <p class="hero-meta" style="margin-top:6px">Next scheduled check: <span id="next-refresh-label">calculating...</span> · <span id="refresh-countdown" style="color:var(--green);font-weight:700">--:--</span></p>
+  <p class="hero-meta" style="margin-top:6px">Automatic refresh paused · <a href="https://github.com/hmoses/poly-glot-dashboard/actions/workflows/refresh-analytics.yml">Manual refresh (owner)</a> · <span id="data-freshness" role="status">Checking data age…</span></p>
 </div></section>
 <section class="section"><div class="container">
   <span class="section-eyebrow">📱 App Status</span>
@@ -291,6 +291,27 @@ footer a { color: var(--accent); }
   <div class="version-grid" id="version-grid">
     <div style="color:var(--text-faint);font-size:0.85rem;padding:20px 0">Loading version data...</div>
   </div>
+</div></section>
+
+<!-- ============ RETENTION ============ -->
+<section class="section" id="retention"><div class="container">
+  <span class="section-eyebrow">Retention &amp; Churn</span>
+  <h2 class="section-title">Cancellations &amp; Redownloads</h2>
+  <p class="section-desc" id="retention-status" role="status">Loading Apple report coverage…</p>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">App Redownloads</div><div class="stat-value" id="ret-redl">—</div><div class="stat-detail">Repeat download events, not new customers</div></div>
+    <div class="stat-card"><div class="stat-label">Redownload Share</div><div class="stat-value" id="ret-share">—</div><div class="stat-detail">Redownloads / total user downloads</div></div>
+    <div class="stat-card"><div class="stat-label">Free Trial Cancellations</div><div class="stat-value" id="ret-trial">—</div><div class="stat-detail">Apple voluntary churn from free trials</div></div>
+    <div class="stat-card"><div class="stat-label">Other Voluntary Churn</div><div class="stat-value" id="ret-paid">—</div><div class="stat-detail">Other reported user cancellations</div></div>
+    <div class="stat-card"><div class="stat-label">Involuntary Churn</div><div class="stat-value" id="ret-billing">—</div><div class="stat-detail">Subscriptions lost after billing retry</div></div>
+    <div class="stat-card"><div class="stat-label">Reported App Deletions</div><div class="stat-value" id="ret-deletes">—</div><div class="stat-detail">Opt-in device data; not a subscription cancellation</div></div>
+  </div>
+  <p class="section-desc" style="margin-top:16px">Apple reports cancellation at the end of the subscription period. Redownloads may include installation on another device. Neither app deletions nor redownloads prove a subscription was canceled. No report data is not zero churn.</p>
+  <div class="chart-grid">
+    <div class="chart-card"><div class="chart-title">Churn by subscription plan</div><div id="ret-plans"></div></div>
+    <div class="chart-card"><div class="chart-title">Churn by cancellation reason</div><div id="ret-reasons"></div></div>
+  </div>
+  <p class="section-desc" style="margin-top:16px"><a href="https://appstoreconnect.apple.com/apps/6804499285">App Store Connect (owner)</a> · <a href="https://developer.apple.com/documentation/analytics-reports/subscription-event">Apple event definitions</a></p>
 </div></section>
 
 <!-- ============ SUBSCRIPTIONS & REVENUE ============ -->
@@ -771,8 +792,7 @@ function updateRefreshTimer(){
   }
 }
 
-setInterval(updateRefreshTimer,1000);
-updateRefreshTimer();
+
 
 function render(data){
   const updated=new Date(data.updated_at);
@@ -793,6 +813,26 @@ function render(data){
   const firstSummary=funnelSummary.first_time_downloads ?? dlTypes['First-time download'] ?? 0;
   const redlSummary=funnelSummary.redownloads ?? dlTypes['Redownload'] ?? 0;
   const userDlSummary=firstSummary+redlSummary;
+  const ageHours=(Date.now()-updated.getTime())/3600000;
+  document.getElementById('data-freshness').textContent=Number.isFinite(ageHours)?(ageHours>72?'STALE — '+Math.floor(ageHours/24)+' days since refresh':'Snapshot refreshed less than 3 days ago'):'Refresh date unavailable';
+  const churn=data.subscriptions?.churn;
+  const retSet=(id,v)=>document.getElementById(id).textContent=v==null?'Unavailable':Number(v).toLocaleString();
+  const redlReported=funnelSummary.redownloads ?? (Object.keys(dlTypes).length?dlTypes['Redownload']??0:null);
+  retSet('ret-redl',redlReported);
+  document.getElementById('ret-share').textContent=redlReported!=null&&userDlSummary>0?(100*redlReported/userDlSummary).toFixed(1)+'%':'Unavailable';
+  retSet('ret-trial',churn?.available?(churn.by_type.trial_cancellations??0):null);
+  retSet('ret-paid',churn?.available?(churn.by_type.other_voluntary_churn??0):null);
+  retSet('ret-billing',churn?.available?(churn.by_type.billing_churn??0):null);
+  retSet('ret-deletes',data.installs?.total_deletes>0?data.installs.total_deletes:null);
+  document.getElementById('retention-status').textContent='Snapshot: '+(data.updated_at||'unknown')+' · '+(churn?.available?'Last subscription event: '+(churn.latest_event_date||'unknown'):'Subscription churn report unavailable; cannot infer zero cancellations.')+(ageHours>72?' · Historical data, not current.':'');
+  for(const [id,values] of [['ret-plans',churn?.by_plan],['ret-reasons',churn?.by_reason]]){
+    const el=document.getElementById(id);
+    el.replaceChildren();
+    if(!churn?.available||!Object.keys(values||{}).length){el.textContent=churn?.available?'No churn in returned rows':'Report unavailable';continue;}
+    for(const [label,count] of Object.entries(values).sort((a,b)=>b[1]-a[1])){
+      const line=document.createElement('p');line.textContent=label+': '+Number(count).toLocaleString();el.appendChild(line);
+    }
+  }
   const updateTypesSummary=data.updates_by_type||{};
   const updatesSummary=(s.total_updates ?? ((funnelSummary.manual_updates||0)+(funnelSummary.auto_updates||0)) ?? 0);
   document.getElementById('stat-summary-first').textContent=firstSummary.toLocaleString();
@@ -806,7 +846,7 @@ function render(data){
   document.getElementById('stat-pageviews').textContent=(s.total_page_views||0).toLocaleString();
   document.getElementById('stat-taps-detail').textContent=`${s.total_taps||0} taps · ${s.total_web_preview_views||0} web previews`;
   document.getElementById('stat-subs').textContent=totalSubs.toLocaleString();
-  document.getElementById('stat-subs-detail').textContent=totalSubs>0?'Active subscriptions':'No subscribers yet';
+  document.getElementById('stat-subs-detail').textContent=totalSubs>0?'Active subscriptions':'No confirmed subscription events';
   document.getElementById('stat-purchases').textContent=totalPurch.toLocaleString();
   document.getElementById('stat-conversion').textContent=totalImpr>0?((totalUserDl/totalImpr)*100).toFixed(1)+'%':'—';
   document.getElementById('stat-days').textContent=s.days_tracked;
@@ -1161,11 +1201,11 @@ function render(data){
   var subEvents=subs.total_events||0;
   var subRevenue=subs.total_revenue_estimate||0;
   document.getElementById('stat-sub-active').textContent=subActive.toLocaleString();
-  document.getElementById('stat-sub-active-detail').textContent=subActive>0?Object.entries(subs.active_by_plan||{}).map(function(e){return e[0]+': '+e[1]}).join(' · '):'No active subscribers yet';
+  document.getElementById('stat-sub-active-detail').textContent=subActive>0?Object.entries(subs.active_by_plan||{}).map(function(e){return e[0]+': '+e[1]}).join(' · '):'No confirmed active subscriber count';
   document.getElementById('stat-sub-events').textContent=subEvents.toLocaleString();
-  document.getElementById('stat-sub-events-detail').textContent=subEvents>0?Object.entries(subs.events_by_type||{}).map(function(e){return e[0]+': '+e[1]}).join(' · '):'No subscription events yet';
+  document.getElementById('stat-sub-events-detail').textContent=subEvents>0?Object.entries(subs.events_by_type||{}).map(function(e){return e[0]+': '+e[1]}).join(' · '):'No subscription event rows available; not proof of zero activity';
   document.getElementById('stat-sub-revenue').textContent=subRevenue>0?'$'+subRevenue.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'$0.00';
-  document.getElementById('stat-sub-revenue-detail').textContent=subRevenue>0?'Estimated from events × plan price':'Waiting for first subscriber';
+  document.getElementById('stat-sub-revenue-detail').textContent=subRevenue>0?'Estimated from events × plan price':'No verified revenue estimate';
   document.getElementById('stat-sub-plans').textContent=subPlans.length.toString();
   document.getElementById('stat-sub-plans-detail').textContent=subPlans.map(function(p){return p.name}).join(' · ')||'Loading...';
 
@@ -1196,7 +1236,7 @@ function render(data){
     seE.forEach(function(e){
       seB.innerHTML+='<div class="bar-row"><div class="bar-label" style="width:140px;font-size:0.78rem">'+e[0]+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(e[1]/mxSE*100)+'%;background:'+(seColors[e[0]]||'var(--gradient-primary)')+'"><span class="bar-count">'+e[1]+'</span></div></div></div>';
     });
-  } else { seB.innerHTML='<div style="color:var(--text-faint);font-size:0.85rem;padding:20px 0">No subscription events yet — revenue starts when your first user subscribes</div>'; }
+  } else { seB.innerHTML='<div style="color:var(--text-faint);font-size:0.85rem;padding:20px 0">No subscription event rows available — check App Store Connect</div>'; }
 
   // Subscription daily chart
   var subByDate=subs.events_by_date||{};
