@@ -279,7 +279,7 @@ footer a { color: var(--accent); }
 <section class="hero"><div class="container">
   <h1>App Store <span class="gradient-text">Analytics</span></h1>
   <p class="hero-sub">Apple App Store analytics for Poly-Glot AI Workspace: downloads, engagement, and acquisition since September 18, 2026 across <span id="hero-countries">—</span> reported territories.</p>
-  <p class="hero-meta" style="margin-top:6px;font-weight:700;color:var(--green)">Reporting period: <span id="hero-reporting-period">September 18, 2026 – today (Pacific)</span> · Daily Apple reports</p>
+  <p class="hero-meta" style="margin-top:6px;font-weight:700;color:var(--green)">Since release: <span id="hero-reporting-period">September 18, 2026 – today (Pacific)</span> · Rolling daily cutoff</p>
   <p class="hero-meta" id="hero-data-coverage" style="margin-top:6px">Some report types may have a later publishing delay.</p>
   <p class="hero-meta">Last updated: <span id="last-updated">loading...</span></p>
   <p class="hero-meta" style="margin-top:6px">Automatic refresh paused · <a href="https://github.com/hmoses/poly-glot-dashboard/actions/workflows/refresh-analytics.yml">Manual refresh (owner)</a> · <span id="data-freshness" role="status">Checking data age…</span></p>
@@ -553,7 +553,7 @@ footer a { color: var(--accent); }
       <div class="install-timeline-scroll" tabindex="0" aria-label="Scroll timeline of Apple reported installs and deletes from September 18 through the reporting cutoff">
         <div id="inst-event-timeline" class="install-timeline" role="img" aria-label="Per-day reported opt-in installation and deletion events"></div>
       </div>
-      <p class="chart-help" style="margin-top:10px">Blank dates are not proof of zero installations: Apple reports only opted-in devices and may deliver data later. Swipe horizontally to see the reporting cutoff.</p>
+      <p class="chart-help" style="margin-top:10px">Blank dates are not zero installations. Faint markers after the last fetched cutoff are unqueried days. Swipe horizontally to today’s Pacific cutoff.</p>
     </div>
   </div>
   <div class="chart-grid" style="margin-top:16px">
@@ -798,15 +798,15 @@ function render(data){
   const updated=new Date(data.updated_at);
   document.getElementById('last-updated').textContent=updated.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
   const s=data.summary;
-  const periodStart=s.date_range_start||'2026-09-18';
+  const periodStart='2026-09-18';
   const periodEnd=s.date_range_end||'unavailable';
   const asShortDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):d;
   const pacificToday=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  document.getElementById('hero-reporting-period').textContent=asShortDate(periodStart)+' – '+asShortDate(periodEnd)+(periodEnd===pacificToday?' (today, Pacific)':' (last refreshed cutoff)');
+  document.getElementById('hero-reporting-period').textContent=asShortDate(periodStart)+' – '+asShortDate(pacificToday)+' (today, Pacific)';
   document.getElementById('hero-countries').textContent=Object.keys(data.impressions_by_country||{}).length.toLocaleString();
   const latestAppleDates=[...Object.keys(data.taps_by_date||{}),...Object.keys(data.downloads_by_date||{}),...Object.keys(data.impressions_by_date||{})].filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const latestAppleEvent=latestAppleDates.at(-1)||'none reported';
-  document.getElementById('hero-data-coverage').textContent='Reporting includes today when available; last recorded Apple engagement/download/impression event: '+latestAppleEvent+'. Apple publishes data with a delay, so no same-day event row does not mean zero activity.';
+  document.getElementById('hero-data-coverage').textContent='Requested cutoff: '+asShortDate(pacificToday)+' · Last fetched report cutoff: '+asShortDate(periodEnd)+' · Latest recorded Apple engagement/download/impression event: '+latestAppleEvent+'. Dates after the fetched cutoff are not yet queried; missing events are not zero activity.';
   const totalDl=s.total_downloads||0, totalSubs=s.total_subscriptions||0, totalPurch=s.total_purchases||0, totalImpr=s.total_impressions||0;
   const dlTypes=data.downloads_by_type||{};
   const funnelSummary=data.funnel||{};
@@ -1367,13 +1367,14 @@ function render(data){
   var lastInstallEvent=Object.keys(instByDate).sort().at(-1)||'none';
   var lastDeleteEvent=Object.keys(delByDate).sort().at(-1)||'none';
   document.getElementById('inst-chart-coverage').textContent=
-    'Reporting cutoff '+s.date_range_end+' · Last recorded install event '+lastInstallEvent+
+    'Rolling cutoff '+pacificToday+' · Last fetched cutoff '+periodEnd+' · Last recorded install event '+lastInstallEvent+
     ' · Last recorded deletion event '+lastDeleteEvent+
     '. The opt-in Install/Deletion report has no later event rows in this dataset; this does not establish later daily coverage.';
   var timeline=document.getElementById('inst-event-timeline');
-  var dayStart=Date.parse(s.date_range_start+'T00:00:00Z');
-  var dayEnd=Date.parse(s.date_range_end+'T00:00:00Z');
-  if(Number.isFinite(dayStart)&&Number.isFinite(dayEnd)&&dayEnd>=dayStart&&dayEnd-dayStart<366*86400000){
+  var dayStart=Date.parse(periodStart+'T00:00:00Z');
+  var dayEnd=Date.parse(pacificToday+'T00:00:00Z');
+  timeline.replaceChildren();
+  if(Number.isFinite(dayStart)&&Number.isFinite(dayEnd)&&dayEnd>=dayStart&&dayEnd-dayStart<3660*86400000){
     var fullDates=[];
     for(var tm=dayStart;tm<=dayEnd;tm+=86400000)fullDates.push(new Date(tm).toISOString().slice(0,10));
     var topInst=Math.max(1,...Object.values(instByDate).map(Number));
@@ -1384,12 +1385,12 @@ function render(data){
       var iv=instByDate[day],dv=delByDate[day];
       var recorded=iv!==undefined||dv!==undefined;
       var cell=document.createElement('div');cell.className='install-day';
-      var desc=day+': '+(iv===undefined?'no install event reported':iv+' installs')+
+      var desc=day+': '+(day>periodEnd?'Not yet queried; ':'')+(iv===undefined?'no install event reported':iv+' installs')+
         '; '+(dv===undefined?'no deletion event reported':dv+' deletions');
       cell.title=desc;cell.setAttribute('aria-label',desc);
       var bars=document.createElement('div');bars.className='install-day-bars';
       if(!recorded){
-        var dot=document.createElement('span');dot.className='install-no-row';bars.appendChild(dot);
+        var dot=document.createElement('span');dot.className='install-no-row';if(day>periodEnd){dot.style.opacity='0.35';dot.style.border='1px dashed currentColor';}bars.appendChild(dot);
       }else{
         for(const [count,cls,max] of [[iv,'install-bar',topInst],[dv,'delete-bar',topDel]]){
           var bar=document.createElement('div');bar.className=cls;
