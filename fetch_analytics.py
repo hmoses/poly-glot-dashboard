@@ -691,7 +691,14 @@ def main():
     if sub_state_rows:
         active_by_plan = defaultdict(int)
         total_active = 0
-        for row in sub_state_rows:
+        state_rows = dedupe_latest(filter_app_rows(sub_state_rows))
+        state_dates = [r.get("Date") or r.get("Event Date") or r.get("State Date") for r in state_rows]
+        latest_state_date = max((d for d in state_dates if d), default=None)
+        subscription_data["state_report_date"] = latest_state_date
+        subscription_data["state_report_available"] = bool(latest_state_date)
+        for row in state_rows:
+            if not latest_state_date or (row.get("Date") or row.get("Event Date") or row.get("State Date")) != latest_state_date:
+                continue
             state = row.get('State', '')
             counts = int(row.get('Counts', '0') or '0')
             if state in ('Active', 'active', 'ACTIVE'):
@@ -700,7 +707,7 @@ def main():
                 total_active += counts
         subscription_data["total_active"] = total_active
         subscription_data["active_by_plan"] = dict(active_by_plan)
-        subscription_data["raw_state"] = sub_state_rows[:50]
+        subscription_data["raw_state"] = state_rows[:50]
         print(f"  Active subs: {total_active}")
 
     # Estimate revenue from events (Subscribe events × price)
@@ -983,7 +990,7 @@ def main():
 
 
 def fetch_posthog_data():
-    """Fetch six consented, personless product events from the PostHog HogQL API.
+    """Fetch allowlisted consented, personless product events from the PostHog HogQL API.
 
     Only authorized personal API keys are used server-side; never the public
     project write token. Absent credentials/data must never be shown as zero.
@@ -998,8 +1005,7 @@ def fetch_posthog_data():
     project_id = os.environ.get("POSTHOG_PROJECT_ID") or "400020"
     host = (os.environ.get("POSTHOG_HOST") or "https://us.posthog.com").rstrip("/")
     path = "data/posthog.json"
-    events = ["trial_started", "first_send", "provider_opened",
-              "app_returned", "compare_used", "daily_free_send_used"]
+    events = ["products_loaded", "products_unavailable", "checkout_requested", "app_opened", "paywall_shown", "paywall_dismissed", "purchase_tapped", "purchase_success", "purchase_failed", "purchase_cancelled", "purchase_restored", "trial_expired", "paid_entitlement_observed", "subscription_expired", "trial_started", "first_send", "provider_opened", "app_returned", "compare_used", "daily_free_send_used", "update_check_completed", "update_prompt_shown", "update_download_tapped", "update_later_tapped", "app_version_seen", "app_version_updated", "template_collection_selected", "template_catalog_viewed", "template_experience_opened", "onboarding_started", "onboarding_completed", "first_send_attempted", "trial_offer_presented", "checkout_preflight_passed", "checkout_preflight_failed", "storekit_purchase_invoked", "checkout_immediate_cancel", "checkout_pending", "checkout_recovery_shown", "checkout_retry", "entitlement_verification_failed", "entitlement_sync_completed", "post_checkout_resume_completed", "critical_update_required", "critical_update_completed", "live_compare_started", "live_compare_completed", "live_compare_failed", "magic_studio_opened", "magic_studio_handoff_completed", "response_imported"]
     common = {"date_range_start": REPORT_START, "date_range_end": REPORT_END,
               "updated": datetime.now(timezone.utc).isoformat()}
     if not key:
@@ -1031,7 +1037,13 @@ def fetch_posthog_data():
                   "FROM events WHERE " + filter_clause +
                   " AND event IN (" + ",".join("'" + name + "'" for name in events) + ") " +
                   "GROUP BY event, properties.platform, properties.build_number",
-
+        "conversion": "SELECT event, coalesce(nullIf(toString(properties.platform), ''), 'unknown'), "
+                      "coalesce(nullIf(toString(properties.build_number), ''), 'Unattributed build'), "
+                      "coalesce(nullIf(toString(properties.plan), ''), 'unknown'), "
+                      "coalesce(nullIf(toString(properties.is_sandbox), ''), 'unknown'), count() "
+                      "FROM events WHERE " + filter_clause +
+                      " AND event IN (" + ",".join("'" + name + "'" for name in events) + ") "
+                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox",
     }
     try:
         for name, sql in queries.items():
@@ -1070,7 +1082,20 @@ def fetch_posthog_data():
                 by_build[label] = {"platform": platform, "build": build,
                                    "events": {name: 0 for name in events}}
             by_build[label]["events"][row[0]] += int(row[3])
+        conversion = []
+        for row in rows["conversion"]:
+            if len(row) < 6 or row[0] not in event_counts:
+                continue
+            environment = str(row[4]).lower()
+            environment = "sandbox" if environment in ("true", "1") else "production" if environment in ("false", "0") else "unknown"
+            platform = str(row[1]) if row[1] in ("ios", "macos") else "unknown"
+            build = str(row[2] or "Unattributed build")
+            if not build.isdigit(): build = "Unattributed build"
+            plan = str(row[3]) if row[3] in ("monthly", "annual") else "unknown"
+            conversion.append({"event": row[0], "platform": platform, "build": build,
+                               "plan": plan, "environment": environment, "count": int(row[5])})
         result = {**common, "connected": True, "events": event_counts,
+                  "conversion": conversion,
                   "providers": providers, "platform_split": platforms,
                   "by_build": by_build,
                   "measurement": "Consented app events only; historical users are not backfilled."}

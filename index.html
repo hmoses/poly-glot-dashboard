@@ -702,6 +702,30 @@ footer a { color: var(--accent); }
     <div id="ph-build-context" style="margin-top:15px;font-size:.82rem;color:var(--text-muted)" role="status">Loading build attribution…</div>
     <div id="ph-build-rows" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:13px"></div>
   </div>
+  <div class="chart-card full" style="margin-bottom:16px">
+    <h3 style="margin:0 0 10px">Conversion reliability</h3>
+    <p class="section-desc">Consented event occurrences, not unique customers or a matched cohort. Apple financial reports remain authoritative for paying subscribers and revenue.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0">
+      <label>Environment <select id="ph-conversion-env"><option value="production">Production</option><option value="sandbox">Sandbox</option><option value="unknown">Unknown</option><option value="all">All</option></select></label>
+      <label>Plan <select id="ph-conversion-plan"><option value="all">All plans</option><option value="monthly">Monthly</option><option value="annual">Annual</option><option value="unknown">Unknown</option></select></label>
+    </div>
+    <div id="ph-conversion-status" role="status" class="card-sub">Conversion detail not yet refreshed.</div>
+    <div class="stats-grid" style="margin-top:12px">
+      <div class="stat-card"><div class="stat-label">Checkout requests</div><div class="stat-value" id="ph-conversion-requests">—</div><div class="stat-detail">Purchase requests</div></div>
+      <div class="stat-card"><div class="stat-label">Verified checkout success</div><div class="stat-value" id="ph-conversion-success">—</div><div class="stat-detail">May include free trials</div></div>
+      <div class="stat-card"><div class="stat-label">Cancellations</div><div class="stat-value" id="ph-conversion-cancel">—</div><div class="stat-detail">All native cancellation outcomes</div></div>
+      <div class="stat-card"><div class="stat-label">Immediate cancellations</div><div class="stat-value" id="ph-conversion-rapid">—</div><div class="stat-detail">Diagnostic signal, not proven failures</div></div>
+      <div class="stat-card"><div class="stat-label">Technical checkout failures</div><div class="stat-value" id="ph-conversion-failed">—</div><div class="stat-detail">Categorized purchase failure events</div></div>
+      <div class="stat-card"><div class="stat-label">Pending purchases</div><div class="stat-value" id="ph-conversion-pending">—</div><div class="stat-detail">Awaiting Apple approval</div></div>
+      <div class="stat-card"><div class="stat-label">Trial starts observed</div><div class="stat-value" id="ph-conversion-trial">—</div><div class="stat-detail">Not active trial count</div></div>
+      <div class="stat-card"><div class="stat-label">Paid entitlements observed</div><div class="stat-value" id="ph-conversion-paid">—</div><div class="stat-detail">Not current paying subscriber count</div></div>
+      <div class="stat-card"><div class="stat-label">Critical update required</div><div class="stat-value" id="ph-conversion-update-required">—</div><div class="stat-detail">Recorded installation events</div></div>
+      <div class="stat-card"><div class="stat-label">Critical update completed</div><div class="stat-value" id="ph-conversion-update-completed">—</div><div class="stat-detail">Recorded adoption events</div></div>
+      <div class="stat-card"><div class="stat-label">Checkout success event ratio</div><div class="stat-value" id="ph-conversion-rate">—</div><div class="stat-detail">Not a matched conversion cohort</div></div>
+      <div class="stat-card"><div class="stat-label">Post-checkout continuation</div><div class="stat-value" id="ph-conversion-resume">—</div><div class="stat-detail">Verified UI resume</div></div>
+    </div>
+    <p class="card-sub" style="margin-top:12px">Current active trials, paying subscribers, trial-to-paid cohort conversion and MRR remain unavailable unless separately verified from Apple or verified subscription-state data. Do not derive these from event totals.</p>
+  </div>
   <!-- Funnel Metrics Cards -->
   <p id="ph-connect-status" role="status" style="margin:0 0 16px;color:var(--text-muted);font-size:0.86rem">Checking secure analytics connection…</p>
   <div class="grid grid-3" id="ph-funnel-cards">
@@ -1200,11 +1224,11 @@ function render(data){
   var subActive=subs.total_active||0;
   var subEvents=subs.total_events||0;
   var subRevenue=subs.total_revenue_estimate||0;
-  document.getElementById('stat-sub-active').textContent=subActive.toLocaleString();
-  document.getElementById('stat-sub-active-detail').textContent=subActive>0?Object.entries(subs.active_by_plan||{}).map(function(e){return e[0]+': '+e[1]}).join(' · '):'No confirmed active subscriber count';
+  document.getElementById('stat-sub-active').textContent=subs.state_report_available?subActive.toLocaleString():'—';
+  document.getElementById('stat-sub-active-detail').textContent=subs.state_report_available?'Active state snapshot '+subs.state_report_date+' (not necessarily paid)':'No dated Apple subscriber-state report available';
   document.getElementById('stat-sub-events').textContent=subEvents.toLocaleString();
   document.getElementById('stat-sub-events-detail').textContent=subEvents>0?Object.entries(subs.events_by_type||{}).map(function(e){return e[0]+': '+e[1]}).join(' · '):'No subscription event rows available; not proof of zero activity';
-  document.getElementById('stat-sub-revenue').textContent=subRevenue>0?'$'+subRevenue.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'$0.00';
+  document.getElementById('stat-sub-revenue').textContent=subRevenue>0?'$'+subRevenue.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
   document.getElementById('stat-sub-revenue-detail').textContent=subRevenue>0?'Estimated from events × plan price':'No verified revenue estimate';
   document.getElementById('stat-sub-plans').textContent=subPlans.length.toString();
   document.getElementById('stat-sub-plans-detail').textContent=subPlans.map(function(p){return p.name}).join(' · ')||'Loading...';
@@ -1453,9 +1477,11 @@ function setupBuildFilter(ph){
   Object.keys(ph.by_build||{}).sort().forEach(function(label){options.push([label,label.replace('Unattributed build','Build unknown')]);});
   options.forEach(function(o){var el=document.createElement('option');el.value=o[0];el.textContent=o[1];sel.appendChild(el);});
   sel.addEventListener('change',renderBuildEventSelection);
+    ['ph-conversion-env','ph-conversion-plan'].forEach(id=>document.getElementById(id).onchange=renderConversionSelection);
 }
 function renderBuildEventSelection(){
     var ph=window.pgPostHogData;if(!ph)return;
+    renderConversionSelection();
     var selection=document.getElementById('ph-build-filter').value;
     var groups=ph.by_build||{};
     var record=groups[selection];
@@ -1512,6 +1538,23 @@ function renderBuildEventSelection(){
         pb.innerHTML+='<div class="bar-row"><div class="bar-label" style="min-width:120px">'+p[0]+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p[1]/maxP*100)+'%;background:linear-gradient(135deg,#6366f1,#3b82f6)"><span class="bar-count">'+p[1]+'</span></div></div></div>';
       });
     }else{document.getElementById('ph-provider-empty').style.display='block';}
+}
+function renderConversionSelection(){
+  const ph=window.pgPostHogData,rows=ph?.conversion;
+  const ids={'requests':'checkout_requested','success':'purchase_success','cancel':'purchase_cancelled','rapid':'checkout_immediate_cancel','failed':'purchase_failed','pending':'checkout_pending','trial':'trial_started','paid':'paid_entitlement_observed','update-required':'critical_update_required','update-completed':'critical_update_completed','resume':'post_checkout_resume_completed'};
+  const status=document.getElementById('ph-conversion-status');
+  if(!Array.isArray(rows)){
+    Object.keys(ids).concat('rate').forEach(id=>setVal('ph-conversion-'+id,'—'));
+    status.textContent='Conversion instrumentation report unavailable; older snapshots cannot establish zero conversions.';
+    return;
+  }
+  const build=document.getElementById('ph-build-filter').value,env=document.getElementById('ph-conversion-env').value,plan=document.getElementById('ph-conversion-plan').value;
+  const totals={};
+  rows.filter(r=>(build==='all'||r.platform+' · '+r.build===build)&&(env==='all'||r.environment===env)&&(plan==='all'||r.plan===plan)).forEach(r=>{totals[r.event]=(totals[r.event]||0)+Number(r.count||0);});
+  Object.entries(ids).forEach(([id,event])=>setVal('ph-conversion-'+id,totals[event]||0));
+  const n=totals.checkout_requested||0;
+  setVal('ph-conversion-rate',n?((totals.purchase_success||0)/n*100).toFixed(1)+'%':'—');
+  status.textContent='Event report '+(ph.date_range_start||'unknown')+' through '+(ph.date_range_end||'unknown')+'; refreshed '+(ph.updated||'unknown')+'. Opt-in telemetry only; missing delivery is not proof of no customers.';
 }
 function showPostHogEmpty(){
   document.getElementById('ph-funnel-empty').style.display='block';
