@@ -708,6 +708,7 @@ footer a { color: var(--accent); }
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0">
       <label>Environment <select id="ph-conversion-env"><option value="production">Production</option><option value="sandbox">Sandbox</option><option value="unknown">Unknown</option><option value="all">All</option></select></label>
       <label>Plan <select id="ph-conversion-plan"><option value="all">All plans</option><option value="monthly">Monthly</option><option value="annual">Annual</option><option value="unknown">Unknown</option></select></label>
+      <label>Installation history <select id="ph-conversion-cohort"><option value="all">All installations</option><option value="legacy_existing">Known legacy installations</option><option value="new_or_unknown">New or unknown installations</option><option value="unattributed">Historical / unattributed events</option></select></label>
     </div>
     <div id="ph-conversion-status" role="status" class="card-sub">Conversion detail not yet refreshed.</div>
     <div class="stats-grid" style="margin-top:12px">
@@ -1477,7 +1478,7 @@ function setupBuildFilter(ph){
   Object.keys(ph.by_build||{}).sort().forEach(function(label){options.push([label,label.replace('Unattributed build','Build unknown')]);});
   options.forEach(function(o){var el=document.createElement('option');el.value=o[0];el.textContent=o[1];sel.appendChild(el);});
   sel.addEventListener('change',renderBuildEventSelection);
-    ['ph-conversion-env','ph-conversion-plan'].forEach(id=>document.getElementById(id).onchange=renderConversionSelection);
+    ['ph-conversion-env','ph-conversion-plan','ph-conversion-cohort'].forEach(id=>document.getElementById(id).onchange=renderConversionSelection);
 }
 function renderBuildEventSelection(){
     var ph=window.pgPostHogData;if(!ph)return;
@@ -1549,8 +1550,20 @@ function renderConversionSelection(){
     return;
   }
   const build=document.getElementById('ph-build-filter').value,env=document.getElementById('ph-conversion-env').value,plan=document.getElementById('ph-conversion-plan').value;
+  const cohort=document.getElementById('ph-conversion-cohort').value;
+  if(cohort!=='all'&&ph.conversion_cohort_schema!==1){
+    Object.keys(ids).concat('rate').forEach(id=>setVal('ph-conversion-'+id,'—'));
+    status.textContent='Installation-history segmentation unavailable in this snapshot.';
+    return;
+  }
+  const selected=rows.filter(r=>(build==='all'||r.platform+' · '+r.build===build)&&(env==='all'||r.environment===env)&&(plan==='all'||r.plan===plan)&&(cohort==='all'||r.install_cohort===cohort));
+  if(cohort!=='all'&&!selected.length){
+    Object.keys(ids).concat('rate').forEach(id=>setVal('ph-conversion-'+id,'—'));
+    status.textContent='No attributed events for this installation-history selection. This does not establish zero customers.';
+    return;
+  }
   const totals={};
-  rows.filter(r=>(build==='all'||r.platform+' · '+r.build===build)&&(env==='all'||r.environment===env)&&(plan==='all'||r.plan===plan)).forEach(r=>{totals[r.event]=(totals[r.event]||0)+Number(r.count||0);});
+  selected.forEach(r=>{totals[r.event]=(totals[r.event]||0)+Number(r.count||0);});
   Object.entries(ids).forEach(([id,event])=>setVal('ph-conversion-'+id,totals[event]||0));
   const n=totals.checkout_requested||0;
   setVal('ph-conversion-rate',n?((totals.purchase_success||0)/n*100).toFixed(1)+'%':'—');

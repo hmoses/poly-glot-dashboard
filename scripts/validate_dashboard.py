@@ -72,6 +72,8 @@ assert 'if(!Array.isArray(rows))' in html and 'older snapshots cannot establish 
 assert 'GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox' in fetcher, "Conversion query dimensions"
 assert 'state_report_available' in html and 'latest_state_date' in fetcher, "Only a dated Apple snapshot can establish active state"
 assert 'Not a matched conversion cohort' in html, "Event ratio must not be represented as a cohort"
+assert 'id="ph-conversion-cohort"' in html and "properties.install_cohort" in fetcher
+assert "conversion_cohort_schema" in html and "No attributed events" in html
 assert '"kind": "HogQLQuery"' in fetcher, "PostHog must use the documented HogQL query endpoint"
 assert 'POSTHOG_PERSONAL_API_KEY' in fetcher, "PostHog queries require a private server-side token"
 assert 'POSTHOG_PERSONAL_API_KEY:' in (ROOT / ".github/workflows/refresh-analytics.yml").read_text(), "Refresh must inject PostHog personal API key"

@@ -1040,10 +1040,11 @@ def fetch_posthog_data():
         "conversion": "SELECT event, coalesce(nullIf(toString(properties.platform), ''), 'unknown'), "
                       "coalesce(nullIf(toString(properties.build_number), ''), 'Unattributed build'), "
                       "coalesce(nullIf(toString(properties.plan), ''), 'unknown'), "
-                      "coalesce(nullIf(toString(properties.is_sandbox), ''), 'unknown'), count() "
+                      "coalesce(nullIf(toString(properties.is_sandbox), ''), 'unknown'), "
+                      "coalesce(nullIf(toString(properties.install_cohort), ''), 'unattributed'), count() "
                       "FROM events WHERE " + filter_clause +
                       " AND event IN (" + ",".join("'" + name + "'" for name in events) + ") "
-                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox",
+                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort",
     }
     try:
         for name, sql in queries.items():
@@ -1084,7 +1085,7 @@ def fetch_posthog_data():
             by_build[label]["events"][row[0]] += int(row[3])
         conversion = []
         for row in rows["conversion"]:
-            if len(row) < 6 or row[0] not in event_counts:
+            if len(row) < 7 or row[0] not in event_counts:
                 continue
             environment = str(row[4]).lower()
             environment = "sandbox" if environment in ("true", "1") else "production" if environment in ("false", "0") else "unknown"
@@ -1092,10 +1093,11 @@ def fetch_posthog_data():
             build = str(row[2] or "Unattributed build")
             if not build.isdigit(): build = "Unattributed build"
             plan = str(row[3]) if row[3] in ("monthly", "annual") else "unknown"
+            cohort = row[5] if row[5] in ("legacy_existing", "new_or_unknown") else "unattributed"
             conversion.append({"event": row[0], "platform": platform, "build": build,
-                               "plan": plan, "environment": environment, "count": int(row[5])})
+                               "plan": plan, "environment": environment, "install_cohort": cohort, "count": int(row[6])})
         result = {**common, "connected": True, "events": event_counts,
-                  "conversion": conversion,
+                  "conversion": conversion, "conversion_cohort_schema": 1,
                   "providers": providers, "platform_split": platforms,
                   "by_build": by_build,
                   "measurement": "Consented app events only; historical users are not backfilled."}
