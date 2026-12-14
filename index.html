@@ -759,6 +759,19 @@ footer a { color: var(--accent); }
   </div>
 </div></section>
 
+
+<section id="operations"><div class="container">
+  <div class="section-header"><h2>Private Operations</h2></div>
+  <div class="chart-card">
+    <p>Load your owner-only Neon operations report to view release health, recovery, configuration and reconciliation. This file stays in your browser and is not uploaded.</p>
+    <label for="ops-file">Operations report (.json)</label>
+    <input id="ops-file" type="file" accept=".json,application/json" style="display:block;margin:12px 0;max-width:100%">
+    <p id="ops-status" role="status">No report loaded. No private metrics are published on this site.</p>
+    <div id="ops-report" style="display:grid;gap:16px"></div>
+    <p style="font-size:.84rem;color:var(--text-muted)">Client events are opt-in and unverified. Subscription chains are not proof of payment. Funnel counts are distinct installations per stage, not a sequential conversion rate.</p>
+  </div>
+</div></section>
+
 <footer><div class="container">
   <p>Poly-Glot AI: Prompt Studio — <a href="https://hmoses.github.io/poly-glot-site/">poly-glot.ai</a> · Data from App Store Connect API + PostHog · Updated via GitHub Actions</p>
 </div></footer>
@@ -1576,5 +1589,6 @@ function showPostHogEmpty(){
 function setVal(id,v){var el=document.getElementById(id);if(el)el.textContent=typeof v==='number'?v.toLocaleString():v;}
 loadPostHogData();
 </script>
+<script src="operations-report.js"></script>
 </body>
 </html><!-- deploy Mon Aug 17 12:13:35 PDT 2026 -->

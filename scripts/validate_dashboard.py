@@ -85,12 +85,16 @@ assert '"limit": 200' in fetcher and 'next_url = instances.get' in fetcher, "App
 assert 'Unexpected Apple analytics granularity' in fetcher, "Reject non-daily aggregates"
 
 
-scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html, re.IGNORECASE)
+scripts = re.findall(r"<script\s*>([\s\S]*?)</script>", html, re.IGNORECASE)
 assert len(scripts) == 1, "Expected one inline application script"
 with tempfile.NamedTemporaryFile(mode="w", suffix=".js", encoding="utf-8") as source:
     source.write(scripts[0])
     source.flush()
     subprocess.run(["node", "--check", source.name], check=True)
+
+assert 'src="operations-report.js"' in html
+subprocess.run(["node", "--check", str(ROOT / "operations-report.js")], check=True)
+assert 'id="ops-file"' in html
 
 print(f"Dashboard checks passed: {taps.get('Get',0)} Get taps; "
       f"{summary['total_downloads']} downloads; {installs['total_installs']} reported installs; "
