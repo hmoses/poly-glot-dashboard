@@ -714,8 +714,8 @@ footer a { color: var(--accent); }
     <div class="stats-grid" style="margin-top:12px">
       <div class="stat-card"><div class="stat-label">Checkout requests</div><div class="stat-value" id="ph-conversion-requests">—</div><div class="stat-detail">Purchase requests</div></div>
       <div class="stat-card"><div class="stat-label">Client-observed checkout success</div><div class="stat-value" id="ph-conversion-success">—</div><div class="stat-detail">May include free trials</div></div>
-      <div class="stat-card"><div class="stat-label">Cancellations</div><div class="stat-value" id="ph-conversion-cancel">—</div><div class="stat-detail">All native cancellation outcomes</div></div>
-      <div class="stat-card"><div class="stat-label">Immediate cancellations</div><div class="stat-value" id="ph-conversion-rapid">—</div><div class="stat-detail">Diagnostic signal, not proven failures</div></div>
+      <div class="stat-card"><div class="stat-label">Legacy cancellation events</div><div class="stat-value" id="ph-conversion-cancel">—</div><div class="stat-detail">May overlap rapid-return events; do not add</div></div>
+      <div class="stat-card"><div class="stat-label">Immediate cancellations</div><div class="stat-value" id="ph-conversion-rapid">—</div><div class="stat-detail">Rapid return; not proven abandonment</div></div>
       <div class="stat-card"><div class="stat-label">Technical checkout failures</div><div class="stat-value" id="ph-conversion-failed">—</div><div class="stat-detail">Categorized purchase failure events</div></div>
       <div class="stat-card"><div class="stat-label">Pending purchases</div><div class="stat-value" id="ph-conversion-pending">—</div><div class="stat-detail">Awaiting Apple approval</div></div>
       <div class="stat-card"><div class="stat-label">Trial starts observed</div><div class="stat-value" id="ph-conversion-trial">—</div><div class="stat-detail">Not active trial count</div></div>
@@ -1585,7 +1585,7 @@ function renderConversionSelection(){
   Object.entries(ids).forEach(([id,event])=>setVal('ph-conversion-'+id,totals[event]||0));
   const n=totals.checkout_requested||0;
   setVal('ph-conversion-rate',n?((totals.purchase_success||0)/n*100).toFixed(1)+'%':'—');
-  status.textContent='Event report '+(ph.date_range_start||'unknown')+' through '+(ph.date_range_end||'unknown')+'; refreshed '+(ph.updated||'unknown')+'. Opt-in telemetry only; missing delivery is not proof of no customers.';
+  status.textContent='Event report '+(ph.date_range_start||'unknown')+' through '+(ph.date_range_end||'unknown')+'; refreshed '+(ph.updated||'unknown')+'. Opt-in telemetry only; legacy cancellation events can overlap rapid returns. Missing delivery is not proof of no customers.';
 }
 function showPostHogEmpty(){
   document.getElementById('ph-funnel-empty').style.display='block';

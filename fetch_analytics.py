@@ -1046,7 +1046,7 @@ def fetch_posthog_data():
                       "coalesce(nullIf(toString(properties.install_cohort), ''), 'unattributed'), count(), min(timestamp), max(timestamp) "
                       "FROM events WHERE " + filter_clause +
                       " AND event IN (" + ",".join("'" + name + "'" for name in events) + ") "
-                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort, toStartOfHour(timestamp)",
+                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort, toStartOfHour(timestamp) LIMIT 50000",
     }
     try:
         for name, sql in queries.items():
