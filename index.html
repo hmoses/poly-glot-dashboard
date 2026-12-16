@@ -704,16 +704,16 @@ footer a { color: var(--accent); }
   </div>
   <div class="chart-card full" style="margin-bottom:16px">
     <h3 style="margin:0 0 10px">Conversion reliability</h3>
-    <p class="section-desc">Consented event occurrences, not unique customers or a matched cohort. Apple financial reports remain authoritative for paying subscribers and revenue.</p>
+    <p class="section-desc">Release-aware consented events, not unique customers or a matched cohort. Public-build reports are not proof of production purchases. Apple financial reports remain authoritative for paying subscribers and revenue.</p>
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0">
-      <label>Environment <select id="ph-conversion-env"><option value="production">Production</option><option value="sandbox">Sandbox</option><option value="unknown">Unknown</option><option value="all">All</option></select></label>
+      <label>Environment <select id="ph-conversion-env"><option value="public_build_reported">Public build · reported</option><option value="unpublished_build">Unpublished build</option><option value="sandbox">Sandbox</option><option value="public_build_unknown_environment">Public build · environment unknown</option><option value="unverified_build">Unverified build</option><option value="all">All diagnostic events</option></select></label>
       <label>Plan <select id="ph-conversion-plan"><option value="all">All plans</option><option value="monthly">Monthly</option><option value="annual">Annual</option><option value="unknown">Unknown</option></select></label>
       <label>Installation history <select id="ph-conversion-cohort"><option value="all">All installations</option><option value="legacy_existing">Known legacy installations</option><option value="new_or_unknown">New or unknown installations</option><option value="unattributed">Historical / unattributed events</option></select></label>
     </div>
     <div id="ph-conversion-status" role="status" class="card-sub">Conversion detail not yet refreshed.</div>
     <div class="stats-grid" style="margin-top:12px">
       <div class="stat-card"><div class="stat-label">Checkout requests</div><div class="stat-value" id="ph-conversion-requests">—</div><div class="stat-detail">Purchase requests</div></div>
-      <div class="stat-card"><div class="stat-label">Verified checkout success</div><div class="stat-value" id="ph-conversion-success">—</div><div class="stat-detail">May include free trials</div></div>
+      <div class="stat-card"><div class="stat-label">Client-observed checkout success</div><div class="stat-value" id="ph-conversion-success">—</div><div class="stat-detail">May include free trials</div></div>
       <div class="stat-card"><div class="stat-label">Cancellations</div><div class="stat-value" id="ph-conversion-cancel">—</div><div class="stat-detail">All native cancellation outcomes</div></div>
       <div class="stat-card"><div class="stat-label">Immediate cancellations</div><div class="stat-value" id="ph-conversion-rapid">—</div><div class="stat-detail">Diagnostic signal, not proven failures</div></div>
       <div class="stat-card"><div class="stat-label">Technical checkout failures</div><div class="stat-value" id="ph-conversion-failed">—</div><div class="stat-detail">Categorized purchase failure events</div></div>
@@ -1569,10 +1569,15 @@ function renderConversionSelection(){
     status.textContent='Installation-history segmentation unavailable in this snapshot.';
     return;
   }
-  const selected=rows.filter(r=>(build==='all'||r.platform+' · '+r.build===build)&&(env==='all'||r.environment===env)&&(plan==='all'||r.plan===plan)&&(cohort==='all'||r.install_cohort===cohort));
-  if(cohort!=='all'&&!selected.length){
+  if(ph.conversion_environment_schema!==2){
     Object.keys(ids).concat('rate').forEach(id=>setVal('ph-conversion-'+id,'—'));
-    status.textContent='No attributed events for this installation-history selection. This does not establish zero customers.';
+    status.textContent='Release-aware environment evidence is unavailable in this old snapshot. Refresh the report; old production labels are not evidence of public customers.';
+    return;
+  }
+  const selected=rows.filter(r=>(build==='all'||r.platform+' · '+r.build===build)&&(env==='all'||r.environment===env)&&(plan==='all'||r.plan===plan)&&(cohort==='all'||r.install_cohort===cohort));
+  if(!selected.length){
+    Object.keys(ids).concat('rate').forEach(id=>setVal('ph-conversion-'+id,'—'));
+    status.textContent='No attributed events for this selection. This does not establish zero customers.';
     return;
   }
   const totals={};
