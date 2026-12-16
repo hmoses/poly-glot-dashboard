@@ -10,6 +10,7 @@ import jwt, time, requests, gzip, io, csv, json, os, sys
 from datetime import datetime, timezone, timedelta, date as calendar_date
 from collections import defaultdict
 from zoneinfo import ZoneInfo
+from conversion_environment import classify, refresh_evidence
 
 APP_ID = os.environ.get("ASC_APP_ID", "6804499285")
 KEY_ID = os.environ.get("ASC_KEY_ID", "3M53HUUZF3")
@@ -1024,6 +1025,7 @@ def fetch_posthog_data():
         "timestamp >= parseDateTimeBestEffort('" + period_after + "') AND "
         "timestamp < parseDateTimeBestEffort('" + period_before + "')"
     )
+    evidence = refresh_evidence(api_get, APP_ID, "data/public_build_evidence.json")
     rows = {}
     queries = {
         "events": "SELECT event, count() FROM events WHERE " + filter_clause +
@@ -1041,10 +1043,10 @@ def fetch_posthog_data():
                       "coalesce(nullIf(toString(properties.build_number), ''), 'Unattributed build'), "
                       "coalesce(nullIf(toString(properties.plan), ''), 'unknown'), "
                       "coalesce(nullIf(toString(properties.is_sandbox), ''), 'unknown'), "
-                      "coalesce(nullIf(toString(properties.install_cohort), ''), 'unattributed'), count() "
+                      "coalesce(nullIf(toString(properties.install_cohort), ''), 'unattributed'), count(), min(timestamp), max(timestamp) "
                       "FROM events WHERE " + filter_clause +
                       " AND event IN (" + ",".join("'" + name + "'" for name in events) + ") "
-                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort",
+                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort, toStartOfHour(timestamp)",
     }
     try:
         for name, sql in queries.items():
@@ -1083,24 +1085,33 @@ def fetch_posthog_data():
                 by_build[label] = {"platform": platform, "build": build,
                                    "events": {name: 0 for name in events}}
             by_build[label]["events"][row[0]] += int(row[3])
-        conversion = []
+        conversion_counts = defaultdict(int)
+        classified_totals = defaultdict(int)
         for row in rows["conversion"]:
-            if len(row) < 7 or row[0] not in event_counts:
+            if len(row) < 9 or row[0] not in event_counts:
                 continue
-            environment = str(row[4]).lower()
-            environment = "sandbox" if environment in ("true", "1") else "production" if environment in ("false", "0") else "unknown"
             platform = str(row[1]) if row[1] in ("ios", "macos") else "unknown"
             build = str(row[2] or "Unattributed build")
             if not build.isdigit(): build = "Unattributed build"
+            environment = classify(platform, build, row[4], row[7], row[8], evidence)
             plan = str(row[3]) if row[3] in ("monthly", "annual") else "unknown"
             cohort = row[5] if row[5] in ("legacy_existing", "new_or_unknown") else "unattributed"
-            conversion.append({"event": row[0], "platform": platform, "build": build,
-                               "plan": plan, "environment": environment, "install_cohort": cohort, "count": int(row[6])})
+            count = int(row[6])
+            conversion_counts[(row[0], platform, build, plan, environment, cohort)] += count
+            classified_totals[row[0]] += count
+        # Fail closed if PostHog truncates grouped results or snapshots disagree.
+        if any(classified_totals[event] != count for event, count in event_counts.items()):
+            raise RuntimeError("Conversion group totals do not reconcile with source events")
+        conversion = [
+            {"event": event, "platform": platform, "build": build, "plan": plan,
+             "environment": environment, "install_cohort": cohort, "count": count}
+            for (event, platform, build, plan, environment, cohort), count in sorted(conversion_counts.items())
+        ]
         result = {**common, "connected": True, "events": event_counts,
-                  "conversion": conversion, "conversion_cohort_schema": 1,
+                  "conversion": conversion, "conversion_cohort_schema": 1, "conversion_environment_schema": 2,
                   "providers": providers, "platform_split": platforms,
                   "by_build": by_build,
-                  "measurement": "Consented app events only; historical users are not backfilled."}
+                  "measurement": "Consented app events only; release-aware environment labels are not verified customer purchases."}
         with open(path, "w", encoding="utf8") as file:
             json.dump(result, file, indent=2)
         print("PostHog analytics fetched:", event_counts)

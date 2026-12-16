@@ -96,6 +96,7 @@ jobs:
           # The fetcher writes both ASC analytics and PostHog output. Stage both
           # so the rebase/push step is not blocked by an unstaged posthog.json.
           git add data/analytics.json
+          if [ -f data/public_build_evidence.json ]; then git add data/public_build_evidence.json; fi
           if [ -f data/posthog.json ]; then
             git add data/posthog.json
           fi
