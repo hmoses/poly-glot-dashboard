@@ -30,7 +30,7 @@ def classify(platform, build, sandbox, earliest, latest, evidence):
     platform_rows = [r for r in evidence if r.get("platform") == platform]
     for r in platform_rows:
         verified = instant(r.get("last_verified_at"))
-        if verified and int(r["build"]) < build and verified >= hi:
+        if r.get("latest_observation", True) and verified and int(r["build"]) < build and verified >= hi:
             return "unpublished_build"
     for r in platform_rows:
         first = instant(r.get("first_verified_at"))
@@ -60,7 +60,9 @@ def refresh_evidence(api_get, app_id, path):
             response = api_get(f"https://api.appstoreconnect.apple.com/v1/apps/{app_id}/appStoreVersions",
                 {"filter[platform]": apple_platform, "filter[appStoreState]": "READY_FOR_SALE",
                  "include": "build", "fields[appStoreVersions]": "versionString,appStoreState,platform,build",
-                 "fields[builds]": "version,processingState", "limit": 10})
+                 "fields[builds]": "version,processingState", "limit": 100})
+            if response.get("links", {}).get("next"):
+                raise ValueError("Incomplete public build inventory")
             included = {r["id"]: r["attributes"] for r in response.get("included", [])
                         if r.get("type") == "builds" and r.get("attributes", {}).get("processingState") == "VALID"}
             candidates = []
@@ -76,17 +78,21 @@ def refresh_evidence(api_get, app_id, path):
             build, version = max(candidates)
             if any(int(r["build"]) > build for r in previous if r["platform"] == platform):
                 raise ValueError("Public build evidence regressed")
-            current[platform] = (build, version)
+            current[platform] = candidates
     except Exception as exc:
         print("Public build evidence refresh unavailable:", type(exc).__name__, "(retaining previous verification)")
         return previous
     now = datetime.now(timezone.utc).isoformat()
-    for platform, (build, version) in current.items():
-        row = next((r for r in previous if r["platform"] == platform and int(r["build"]) == build), None)
-        if row:
-            row["last_verified_at"] = max(instant(row["last_verified_at"]), instant(now)).isoformat()
-        else:
-            previous.append({"platform": platform, "build": build, "version": version,
-                             "first_verified_at": now, "last_verified_at": now})
+    for platform, candidates in current.items():
+        latest = max(build for build, _ in candidates)
+        for build, version in candidates:
+            row = next((r for r in previous if r["platform"] == platform and int(r["build"]) == build), None)
+            if row and build == latest:
+                row["last_verified_at"] = max(instant(row["last_verified_at"]), instant(now)).isoformat()
+                row["latest_observation"] = True
+            elif not row:
+                previous.append({"platform": platform, "build": build, "version": version,
+                                 "first_verified_at": now, "last_verified_at": now,
+                                 "latest_observation": build == latest})
     Path(path).write_text(json.dumps(previous, indent=2) + "\n", encoding="utf8")
     return previous

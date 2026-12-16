@@ -1,4 +1,378 @@
 [
-  {"platform":"ios","build":1106,"version":"1.1.20","first_verified_at":"2026-12-14T00:46:54.893Z","last_verified_at":"2026-12-16T19:40:00Z"},
-  {"platform":"macos","build":1105,"version":"3.15","first_verified_at":"2026-12-14T00:46:54.893Z","last_verified_at":"2026-12-16T19:40:00Z"}
+  {
+    "platform": "ios",
+    "build": 1106,
+    "version": "1.1.20",
+    "first_verified_at": "2026-12-14T00:46:54.893Z",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": true
+  },
+  {
+    "platform": "macos",
+    "build": 1105,
+    "version": "3.15",
+    "first_verified_at": "2026-12-14T00:46:54.893Z",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": true
+  },
+  {
+    "platform": "ios",
+    "build": 1104,
+    "version": "1.1.19",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 1086,
+    "version": "1.1.18",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 1078,
+    "version": "1.1.17",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 1030,
+    "version": "1.1.16",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 1014,
+    "version": "1.1.15",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 1013,
+    "version": "1.1.14",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 1012,
+    "version": "1.1.13",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 991,
+    "version": "1.1.12",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 990,
+    "version": "1.1.11",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 984,
+    "version": "1.1.10",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 975,
+    "version": "1.1.9",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 954,
+    "version": "1.1.8",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 871,
+    "version": "1.1.6",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 838,
+    "version": "1.1.5",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 827,
+    "version": "1.1.4",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 826,
+    "version": "1.1.3",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 809,
+    "version": "1.1.2",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 806,
+    "version": "1.1.1",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 804,
+    "version": "1.1.0",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 734,
+    "version": "1.0.8",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 732,
+    "version": "1.0.7",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 726,
+    "version": "1.0.6",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 725,
+    "version": "1.0.5",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "ios",
+    "build": 724,
+    "version": "1.0.4",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 1103,
+    "version": "3.14",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 1085,
+    "version": "3.13",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 1031,
+    "version": "3.12",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 1004,
+    "version": "3.11",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 1003,
+    "version": "3.10",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 988,
+    "version": "3.9",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 983,
+    "version": "3.8",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 872,
+    "version": "3.6",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 824,
+    "version": "3.5",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 812,
+    "version": "3.4",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 805,
+    "version": "3.2",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 761,
+    "version": "3.1",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 757,
+    "version": "3.0",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 735,
+    "version": "2.9",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 733,
+    "version": "2.8",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 722,
+    "version": "2.7",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 721,
+    "version": "2.6",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 587,
+    "version": "2.5",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 541,
+    "version": "1.0.2",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 540,
+    "version": "1.0.1",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  },
+  {
+    "platform": "macos",
+    "build": 538,
+    "version": "1.0",
+    "first_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "last_verified_at": "2026-12-16T23:09:00.437221+00:00",
+    "latest_observation": false
+  }
 ]

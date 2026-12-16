@@ -5,6 +5,11 @@ on:
     paths:
       - 'index.html'
       - 'fetch_analytics.py'
+      - 'conversion_environment.py'
+      - 'data/public_build_evidence.json'
+      - 'data/posthog.json'
+      - 'scripts/validate_conversion_snapshot.py'
+      - 'scripts/test_conversion_environment.py'
       - 'data/analytics.json'
       - 'scripts/validate_dashboard.py'
       - '.github/workflows/validate-dashboard.yml'
@@ -13,6 +18,11 @@ on:
     paths:
       - 'index.html'
       - 'fetch_analytics.py'
+      - 'conversion_environment.py'
+      - 'data/public_build_evidence.json'
+      - 'data/posthog.json'
+      - 'scripts/validate_conversion_snapshot.py'
+      - 'scripts/test_conversion_environment.py'
       - 'data/analytics.json'
       - 'scripts/validate_dashboard.py'
       - '.github/workflows/validate-dashboard.yml'
@@ -33,4 +43,7 @@ jobs:
         with:
           node-version: '22'
       - name: Reconcile Apple metrics and validate dashboard JavaScript
-        run: python scripts/validate_dashboard.py
+        run: |
+          python scripts/test_conversion_environment.py
+          python scripts/validate_conversion_snapshot.py
+          python scripts/validate_dashboard.py

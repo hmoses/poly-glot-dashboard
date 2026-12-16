@@ -16,6 +16,11 @@ assert classify("ios",1106,"false","2026-12-13T00:00:00Z",when,seed)=="unverifie
 future=seed+[{"platform":"ios","build":1162,"version":"1.1.21","first_verified_at":"2026-12-17T00:00:00Z","last_verified_at":"2026-12-17T02:00:00Z"}]
 assert classify("ios",1162,"false",when,when,future)=="unpublished_build"
 assert classify("ios",1162,"false","2026-12-17T01:00:00Z","2026-12-17T01:15:00Z",future)=="public_build_reported"
+legacy = seed + [{"platform":"ios","build":1104,"version":"1.1.19","first_verified_at":"2026-12-16T23:09:00Z","last_verified_at":"2026-12-16T23:09:00Z","latest_observation":False}]
+assert classify("ios",1104,"false","2026-12-17T01:00:00Z","2026-12-17T01:00:00Z",legacy)=="public_build_reported"
+assert classify("ios",1106,"false",when,when,legacy)=="public_build_reported"
+assert classify("ios",1104,"false",when,when,legacy)=="unverified_build"
+assert classify("ios",1104,"true",when,when,legacy)=="sandbox"
 def mock_api(url,params):
     platform=params["filter[platform]"]
     return {"data":[{"attributes":{"platform":platform,"appStoreState":"READY_FOR_SALE","versionString":"9.1"},"relationships":{"build":{"data":{"id":platform}}}}],
