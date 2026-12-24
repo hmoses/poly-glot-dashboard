@@ -6,3 +6,26 @@ test('production only and filtered scope',()=>{const rows=qualified(data);assert
 test('provider breakdown excludes tests and unknown provider',()=>assert.deepEqual(byProvider(qualified(data)),{mistral:{provider_handoff_succeeded:4,provider_handoff_failed:1}}));
 test('missing telemetry does not imply zero users',()=>{assert.equal(qualified({connected:true,conversion:[]}),null);assert.equal(qualified({connected:false,conversion:[]}),null);assert.equal(count([], 'first_prompt_entered'),null);assert.equal(count([{...base,count:0}],base.event),0)});
 test('new native events mapped',()=>{const all=sections.flatMap(x=>x[1].map(y=>y[0]));for(const name of ['first_prompt_entered','first_response_imported','first_comparison_completed','guided_tour_completed','subscription_verification_completed','restore_failed','provider_handoff_failed'])assert.ok(all.includes(name));});
+const {coverage,diagnosticEvents}=require('../production-telemetry.js');
+test('diagnostic totals reconcile, without promoting unverified events into production',()=>{
+ const snapshot={...data,events:{provider_handoff_succeeded:4000,provider_handoff_failed:1,response_imported:1}};
+ const cov=coverage(snapshot);
+ assert.equal(cov.total,4002);
+ assert.equal(cov.qualified,6);
+ assert.equal(cov.excluded,3996);
+ assert.equal(cov.types,3);
+ assert.deepEqual(diagnosticEvents(snapshot,'sandbox','ios'),[['provider_handoff_succeeded',999]]);
+ assert.deepEqual(diagnosticEvents(snapshot,'public_build_reported','macos'),[['provider_handoff_failed',1]]);
+ assert.equal(count(qualified(snapshot),'provider_handoff_succeeded'),4);
+ assert.equal(coverage({...snapshot,events:{...snapshot.events,provider_handoff_succeeded:3999}}),null);
+ assert.equal(diagnosticEvents({...snapshot,connected:false}),null);
+});
+test('actual saved snapshot: all source events reconciled without hidden observations',()=>{
+ const snapshot=require('../data/posthog.json');
+ if(snapshot.connected!==true)return;
+ const cov=coverage(snapshot);
+ assert.ok(cov);
+ assert.equal(cov.total,Object.values(snapshot.events).reduce((a,b)=>a+b,0));
+ assert.equal(cov.total,cov.excluded+cov.qualified);
+ assert.equal(diagnosticEvents(snapshot).reduce((a,[,n])=>a+n,0),cov.total);
+});
