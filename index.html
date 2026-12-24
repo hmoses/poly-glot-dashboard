@@ -273,7 +273,7 @@ footer a { color: var(--accent); }
   <div class="nav-links">
     <a href="https://hmoses.github.io/poly-glot-site/">Product Page</a>
     <a href="https://apps.apple.com/us/app/poly-glot-ai-workspace/id6804499285">App Store</a>
-    <span class="live-badge"><span class="dot"></span>LIVE DATA</span>
+    <a href="#production-telemetry">Product Telemetry</a><span class="live-badge"><span class="dot"></span>REPORTS</span>
   </div>
 </div></nav>
 <section class="hero"><div class="container">
@@ -281,8 +281,20 @@ footer a { color: var(--accent); }
   <p class="hero-sub">Apple App Store analytics for Poly-Glot AI Workspace: downloads, engagement, and acquisition since September 18, 2026 across <span id="hero-countries">—</span> reported territories.</p>
   <p class="hero-meta" style="margin-top:6px;font-weight:700;color:var(--green)">Since release: <span id="hero-reporting-period">September 18, 2026 – today (Pacific)</span> · Rolling daily cutoff</p>
   <p class="hero-meta" id="hero-data-coverage" style="margin-top:6px">Some report types may have a later publishing delay.</p>
-  <p class="hero-meta">Last updated: <span id="last-updated">loading...</span></p>
-  <p class="hero-meta" style="margin-top:6px">Automatic refresh paused · <a href="https://github.com/hmoses/poly-glot-dashboard/actions/workflows/refresh-analytics.yml">Manual refresh (owner)</a> · <span id="data-freshness" role="status">Checking data age…</span></p>
+  <p class="hero-meta">Apple report last updated: <span id="last-updated">loading...</span></p>
+  <p class="hero-meta" style="margin-top:6px">Daily refresh scheduled for 5 a.m. Pacific · <span id="data-freshness" role="status">Checking Apple data age…</span></p>
+  <p class="hero-meta" style="margin-top:6px">Product telemetry last updated: <span id="pt-hero-updated">Checking…</span> · <a href="#production-telemetry">View telemetry</a></p>
+</div></section>
+<section class="section" aria-labelledby="pt-overview-title"><div class="container">
+  <h2 id="pt-overview-title" class="section-title">Product telemetry at a glance</h2>
+  <div class="stats-grid" style="padding:12px 0">
+    <div class="stat-card"><div class="stat-label">Collected diagnostic events</div><div id="pt-overview-total" class="stat-value">—</div><div class="stat-detail">All consented event occurrences, including testing</div></div>
+    <div class="stat-card"><div class="stat-label">Event types observed</div><div id="pt-overview-types" class="stat-value">—</div><div class="stat-detail">Distinct recorded event names</div></div>
+    <div class="stat-card"><div class="stat-label">Qualified public-build events</div><div id="pt-overview-production" class="stat-value">—</div><div class="stat-detail">Reported non-sandbox, verified public release</div></div>
+    <div class="stat-card"><div class="stat-label">Excluded from production</div><div id="pt-overview-excluded" class="stat-value">—</div><div class="stat-detail">Test, unpublished or unverified events</div></div>
+  </div>
+  <p class="card-sub" id="pt-overview-status" role="status">Checking the telemetry snapshot…</p>
+  <a href="#production-telemetry">Inspect the event breakdown and production-only metrics</a>
 </div></section>
 <section class="section"><div class="container">
   <span class="section-eyebrow">📱 App Status</span>
@@ -688,8 +700,21 @@ footer a { color: var(--accent); }
 </div></section>
 
 <section id="production-telemetry" class="section"><div class="container">
-  <h2 class="section-title">Production telemetry</h2>
-  <p class="section-desc">Consented events from Apple-verified public builds only. Sandbox, unpublished and unknown-environment events are excluded. Event occurrences are not customers, purchases or paid subscribers. A dash means no qualifying observation, not zero users.</p>
+  <h2 class="section-title">Product telemetry</h2>
+  <p class="section-desc">Collected events and production-qualified observations are shown separately. Counts are event occurrences, not customers, subscriptions or revenue.</p>
+  <div class="chart-card full" style="margin-bottom:20px;border-color:rgba(245,158,11,.36)">
+    <h3>Collected telemetry — diagnostics only</h3>
+    <p class="card-sub" id="pt-coverage-status" role="status">Loading validated event totals…</p>
+    <div id="pt-coverage" class="stats-grid" style="padding:12px 0"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+      <label>Diagnostic environment <select id="pt-diagnostic-env"><option value="all">All collected events</option><option value="public_build_reported">Qualified public-build reports</option><option value="public_build_unknown_environment">Public build · environment unknown</option><option value="unverified_build">Unverified builds</option><option value="unpublished_build">Unpublished builds</option><option value="sandbox">Sandbox testing</option></select></label>
+      <label>Platform <select id="pt-diagnostic-platform"><option value="all">All platforms</option><option value="ios">iOS</option><option value="macos">macOS</option><option value="unknown">Unknown</option></select></label>
+    </div>
+    <p class="card-sub" id="pt-diagnostic-status" role="status">No report loaded.</p>
+    <div style="max-height:440px;overflow:auto"><table class="country-table"><thead><tr><th>Observed event</th><th style="text-align:right">Occurrences</th></tr></thead><tbody id="pt-diagnostic-rows"></tbody></table></div>
+  </div>
+  <h3 class="section-title" style="font-size:1.35rem">Production-only metrics</h3>
+  <p class="section-desc">Consented events from Apple-verified public builds only. Sandbox, unpublished and unknown-environment events are excluded. A dash means no qualifying observation, not zero users.</p>
   <div class="chart-card full" style="margin-bottom:16px">
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
       <label>Platform <select id="pt-platform"><option value="all">All platforms</option><option value="ios">iOS</option><option value="macos">macOS</option></select></label>
@@ -1616,6 +1641,9 @@ function renderConversionSelection(){
   status.textContent='Event report '+(ph.date_range_start||'unknown')+' through '+(ph.date_range_end||'unknown')+'; refreshed '+(ph.updated||'unknown')+'. Opt-in telemetry only; legacy cancellation events can overlap rapid returns. Missing delivery is not proof of no customers.';
 }
 function showPostHogEmpty(){
+  window.pgPostHogData=null;
+  window.pgProductionTelemetry?.setData(null);
+  document.getElementById('ph-connect-status').textContent='Product telemetry snapshot unavailable — no data is inferred.';
   document.getElementById('ph-funnel-empty').style.display='block';
   document.getElementById('ph-provider-empty').style.display='block';
 }
