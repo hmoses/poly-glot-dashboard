@@ -12,6 +12,17 @@ data = json.loads((ROOT / "data/analytics.json").read_text(encoding="utf-8"))
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 py_compile.compile(str(ROOT / "fetch_analytics.py"), doraise=True)
 summary = data["summary"]
+health = json.loads((ROOT / "data/asc-report-health.json").read_text())
+assert set(health) == {"schema","checked_at","access","history_status","downloads","engagement","scope"}
+assert health["schema"] == 1 and health["access"] == "verified"
+assert health["history_status"] in ("ready","snapshot_pending")
+assert "not cumulative totals or unique-user conversion rates" in health["scope"]
+assert set(health["downloads"]) == {"period","first_time","redownloads"}
+assert set(health["engagement"]) == {"period","impression_events","page_view_events","tap_events"}
+for section in ("downloads","engagement"):
+    assert health[section]["period"]["start"] <= health[section]["period"]["end"]
+    assert all(isinstance(v,int) and v>=0 for k,v in health[section].items() if k!="period")
+assert 'id="asc-report-health"' in html and "data/asc-report-health.json" in html
 taps = data.get("taps_by_engagement_type", {})
 downloads = data.get("downloads_by_type", {})
 installs = data.get("installs", {})

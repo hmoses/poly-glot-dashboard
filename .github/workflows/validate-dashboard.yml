@@ -9,6 +9,10 @@ on:
       - 'scripts/test-production-telemetry.cjs'
       - '.github/workflows/refresh-analytics.yml'
       - 'fetch_analytics.py'
+      - 'asc_reporting_guard.py'
+      - 'scripts/test_asc_reporting_guard.py'
+      - 'scripts/refresh_asc_report_health.py'
+      - 'data/asc-report-health.json'
       - 'conversion_environment.py'
       - 'data/public_build_evidence.json'
       - 'data/posthog.json'
@@ -26,6 +30,10 @@ on:
       - 'scripts/test-production-telemetry.cjs'
       - '.github/workflows/refresh-analytics.yml'
       - 'fetch_analytics.py'
+      - 'asc_reporting_guard.py'
+      - 'scripts/test_asc_reporting_guard.py'
+      - 'scripts/refresh_asc_report_health.py'
+      - 'data/asc-report-health.json'
       - 'conversion_environment.py'
       - 'data/public_build_evidence.json'
       - 'data/posthog.json'
@@ -52,6 +60,7 @@ jobs:
           node-version: '22'
       - name: Reconcile Apple metrics and validate dashboard JavaScript
         run: |
+          python scripts/test_asc_reporting_guard.py
           python scripts/test_conversion_environment.py
           python scripts/validate_conversion_snapshot.py
           python scripts/validate_dashboard.py

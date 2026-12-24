@@ -11,6 +11,7 @@ from datetime import datetime, timezone, timedelta, date as calendar_date
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 from conversion_environment import classify, refresh_evidence
+from asc_reporting_guard import preflight, load_archive, write_archive, combine_archive, preserve_observed_dates, CORE_REPORTS, iter_segments
 
 APP_ID = os.environ.get("ASC_APP_ID", "6804499285")
 KEY_ID = os.environ.get("ASC_KEY_ID", "3M53HUUZF3")
@@ -26,8 +27,10 @@ REPORT_END = os.environ.get("ASC_REPORT_END_DATE") or datetime.now(PACIFIC_TZ).d
 if not REPORT_START <= REPORT_END <= datetime.now(PACIFIC_TZ).date().isoformat():
     raise ValueError("Invalid ASC reporting range: " + REPORT_START + " to " + REPORT_END)
 # Two report request IDs:
-REQ_HISTORICAL = "f46b6fd5-272c-4b46-9a88-55b399ea11f0"  # one-time snapshot (older data)
-REQ_ONGOING = os.environ.get("ASC_REPORT_REQUEST_ID", "7d3c05d9-4ec7-46f3-a37d-0665ab7b9896")  # ongoing (current data)
+REQ_HISTORICAL = os.environ.get("ASC_REPORT_HISTORICAL_REQUEST_ID") or "ef2f5706-ccd5-4a74-9420-a0ef27fe9619"  # snapshot requested Dec 23
+REQ_ONGOING = os.environ.get("ASC_REPORT_REQUEST_ID") or "7d3c05d9-4ec7-46f3-a37d-0665ab7b9896"  # active ongoing
+REPORT_CACHE = os.environ.get("ASC_REPORT_CACHE_DIR") or os.path.expanduser("~/.config/polyglot/asc-report-archive")
+REPORT_PROCESSING_DATES = {}
 
 if not PRIVATE_KEY:
     key_path = os.path.expanduser(f"~/private_keys/AuthKey_{KEY_ID}.p8")
@@ -46,13 +49,14 @@ def get_token():
 
 
 def api_get(url, params=None):
-    r = requests.get(url, headers={"Authorization": f"Bearer {get_token()}"}, params=params or {})
+    r = requests.get(url, headers={"Authorization": f"Bearer {get_token()}"}, params=params or {}, timeout=35)
     r.raise_for_status()
     return r.json()
 
 
 def download_report(url):
-    r = requests.get(url)
+    r = requests.get(url, timeout=60)
+    r.raise_for_status()
     try:
         content = gzip.decompress(r.content).decode('utf-8')
     except Exception:
@@ -68,6 +72,7 @@ def get_report_rows(report_id):
     using the existing latest-processing-date deduplication.
     """
     all_rows = []
+    REPORT_PROCESSING_DATES[report_id] = []
     next_url = f"https://api.appstoreconnect.apple.com/v1/analyticsReports/{report_id}/instances"
     params = {"limit": 200, "filter[granularity]": "DAILY"}
     visited = set()
@@ -82,15 +87,18 @@ def get_report_rows(report_id):
             if granularity != "DAILY":
                 raise RuntimeError(f"Unexpected Apple analytics granularity: {granularity}")
             proc_date = attrs.get('processingDate', '')
+            if not proc_date:
+                raise RuntimeError('Missing Apple processing date')
+            REPORT_PROCESSING_DATES[report_id].append(proc_date)
             seg_url = inst['relationships']['segments']['links']['related']
-            segs = api_get(seg_url)
-            for seg in segs.get('data', []):
+            for seg in iter_segments(api_get, seg_url):
                 dl_url = seg['attributes'].get('url')
-                if dl_url:
-                    rows = download_report(dl_url)
-                    for row in rows:
-                        row['_date'] = proc_date
-                    all_rows.extend(rows)
+                if not dl_url:
+                    raise RuntimeError("Missing Apple report download URL")
+                rows = download_report(dl_url)
+                for row in rows:
+                    row['_date'] = proc_date
+                all_rows.extend(rows)
         next_url = instances.get('links', {}).get('next')
         params = None  # Apple's next link carries all relevant pagination/filter params.
     return all_rows
@@ -133,18 +141,28 @@ def fetch_app_versions():
 
 
 def merge_report_rows(req_ids, report_name):
-    """Fetch rows from multiple report requests, merge and deduplicate."""
-    all_rows = []
+    """Merge live data and locally retained Apple history; never lose expired instances."""
+    archive = load_archive(REPORT_CACHE, APP_ID, report_name)
+    historical = []
+    ongoing = []
+    dates = []
     for req_id in req_ids:
         rid = find_report_id(req_id, report_name)
-        if rid:
-            print(f"    Fetching from {req_id[:12]}... ({report_name})")
-            rows = get_report_rows(rid)
-            print(f"    Got {len(rows)} rows")
-            all_rows.extend(rows)
-        else:
-            print(f"    Not found in {req_id[:12]}...")
-    return all_rows
+        if not rid:
+            continue
+        print(f"    Fetching from {req_id[:12]}... ({report_name})")
+        rows = filter_app_rows(get_report_rows(rid))
+        print(f"    Got {len(rows)} rows")
+        if req_id == REQ_HISTORICAL:
+            historical.extend(rows)
+        elif req_id == REQ_ONGOING:
+            ongoing.extend(rows)
+            dates.extend(REPORT_PROCESSING_DATES[rid])
+    combined = combine_archive(archive, historical, ongoing, dates, REQ_HISTORICAL,
+                               report_name, dedupe_latest)
+    write_archive(REPORT_CACHE, APP_ID, report_name, combined)
+    return combined["rows"]
+
 
 def filter_app_rows(rows):
     """Keep only rows for the configured app when a report includes an app identifier."""
@@ -213,8 +231,9 @@ APP_NAMES = {
 
 
 def main():
+    status = preflight(api_get, APP_ID, REQ_ONGOING, REQ_HISTORICAL, REPORT_CACHE)
     os.makedirs("data", exist_ok=True)
-    req_ids = [REQ_HISTORICAL, REQ_ONGOING]
+    req_ids = ([REQ_HISTORICAL] if status["snapshot_listed"] else []) + [REQ_ONGOING]
 
     output = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -967,9 +986,12 @@ def main():
     previous_path = "data/analytics.json"
     try:
         with open(previous_path, encoding="utf-8") as previous_file:
-            previous_summary = json.load(previous_file).get("summary", {})
+            previous_data = json.load(previous_file)
+            previous_summary = previous_data.get("summary", {})
     except (OSError, ValueError, TypeError):
+        previous_data = {}
         previous_summary = {}
+    preserve_observed_dates(previous_data, output)
     if (previous_summary.get("total_taps", 0) > 0 and
             (not eng_rows or output.get("summary", {}).get("total_taps", 0) == 0)):
         raise RuntimeError("Apple engagement report missing/empty; preserving existing dashboard data.")
@@ -1122,7 +1144,10 @@ def fetch_posthog_data():
 
 
 if __name__ == "__main__":
+    if "--check-asc-reporting" in sys.argv:
+        print(preflight(api_get, APP_ID, REQ_ONGOING, REQ_HISTORICAL, REPORT_CACHE))
+        sys.exit(0)
     if "--posthog-only" not in sys.argv:
         main()
-    if not fetch_posthog_data():
+    if "--asc-only" not in sys.argv and not fetch_posthog_data():
         sys.exit(1)

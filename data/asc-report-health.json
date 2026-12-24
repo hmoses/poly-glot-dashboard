@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "checked_at": "2026-12-24T03:25:32.336282+00:00",
+  "access": "verified",
+  "history_status": "snapshot_pending",
+  "downloads": {
+    "period": {
+      "start": "2026-11-17",
+      "end": "2026-12-22"
+    },
+    "first_time": 23,
+    "redownloads": 1
+  },
+  "engagement": {
+    "period": {
+      "start": "2026-11-16",
+      "end": "2026-12-22"
+    },
+    "impression_events": 50965,
+    "page_view_events": 3077,
+    "tap_events": 52
+  },
+  "scope": "Recent available ongoing reports only; not cumulative totals or unique-user conversion rates."
+}
