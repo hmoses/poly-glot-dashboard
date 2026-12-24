@@ -11,7 +11,7 @@ on:
         required: true
         default: "all"
         type: choice
-        options: [all, product]
+        options: [all, product, asc]
 
 permissions:
   contents: write
@@ -53,14 +53,25 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          ASC_REPORT_REQUEST_ID: ${{ secrets.ASC_REPORT_REQUEST_ID }}
+          # The old request secret could contain the expired historical ID.
+          ASC_REPORT_REQUEST_ID: "7d3c05d9-4ec7-46f3-a37d-0665ab7b9896"
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
           POSTHOG_PROJECT_ID: ${{ vars.POSTHOG_PROJECT_ID }}
           POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
           REFRESH_SCOPE: ${{ inputs.scope }}
         shell: bash
         run: |
+          python scripts/test_asc_reporting_guard.py
           args=()
+          if [ "$REFRESH_SCOPE" != "product" ]; then
+            python scripts/refresh_asc_report_health.py
+            if python -c 'import json,sys; sys.exit(0 if json.load(open("data/asc-report-health.json"))["history_status"] == "snapshot_pending" else 1)'; then
+              echo "::warning::Apple snapshot pending; preserving previously published cumulative data."
+              if [ "$REFRESH_SCOPE" = "asc" ]; then exit 0; fi
+              REFRESH_SCOPE=product
+            fi
+          fi
+          if [ "$REFRESH_SCOPE" = "asc" ]; then args+=(--asc-only); fi
           if [ "$REFRESH_SCOPE" = "product" ]; then args+=(--posthog-only); fi
           for attempt in 1 2 3; do
             echo "ASC refresh attempt $attempt of 3"
@@ -98,6 +109,7 @@ jobs:
           print("analytics.json validation passed")
           PY
           python scripts/validate_conversion_snapshot.py
+          python scripts/validate_dashboard.py
 
       - name: Commit and push if changed
         shell: bash
@@ -107,6 +119,7 @@ jobs:
           # The fetcher writes both ASC analytics and PostHog output. Stage both
           # so the rebase/push step is not blocked by an unstaged posthog.json.
           git add data/analytics.json
+          if [ -f data/asc-report-health.json ]; then git add data/asc-report-health.json; fi
           if [ -f data/public_build_evidence.json ]; then git add data/public_build_evidence.json; fi
           if [ -f data/posthog.json ]; then
             git add data/posthog.json

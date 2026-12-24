@@ -281,6 +281,7 @@ footer a { color: var(--accent); }
   <p class="hero-sub">Apple App Store analytics for Poly-Glot AI Workspace: downloads, engagement, and acquisition since September 18, 2026 across <span id="hero-countries">—</span> reported territories.</p>
   <p class="hero-meta" style="margin-top:6px;font-weight:700;color:var(--green)">Since release: <span id="hero-reporting-period">September 18, 2026 – today (Pacific)</span> · Rolling daily cutoff</p>
   <p class="hero-meta" id="hero-data-coverage" style="margin-top:6px">Some report types may have a later publishing delay.</p>
+  <p class="hero-meta" id="asc-report-health" style="margin-top:10px" role="status">Checking recent Apple reporting access…</p>
   <p class="hero-meta">Apple report last updated: <span id="last-updated">loading...</span></p>
   <p class="hero-meta" style="margin-top:6px">Daily refresh scheduled for 5 a.m. Pacific · <span id="data-freshness" role="status">Checking Apple data age…</span></p>
   <p class="hero-meta" style="margin-top:6px">Product telemetry last updated: <span id="pt-hero-updated">Checking…</span> · <a href="#production-telemetry">View telemetry</a></p>
@@ -1504,6 +1505,19 @@ function render(data){
   });
   eB.innerHTML=rows;
 }
+async function loadASCReportHealth(){
+  const el=document.getElementById('asc-report-health');
+  try {
+    const response=await fetch('data/asc-report-health.json?t='+Date.now());
+    if(!response.ok)throw Error('Unavailable');
+    const h=await response.json(),d=h.downloads,e=h.engagement;
+    if(h.schema!==1||h.access!=='verified'||!d||!e)throw Error('Unverified');
+    const dateText=new Date(h.checked_at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'});
+    const fmt=n=>Number(n).toLocaleString();
+    el.textContent='Apple reporting access verified '+dateText+' PT. Recent downloads ('+d.period.start+' – '+d.period.end+'): '+fmt(d.first_time)+' first-time, '+fmt(d.redownloads)+' redownloads. Impression events ('+e.period.start+' – '+e.period.end+'): '+fmt(e.impression_events)+'. Recent-window data, not lifetime totals. '+(h.history_status==='snapshot_pending'?'Historical backfill requested; prior lifetime snapshot preserved until full coverage is ready.':'Historical report access ready; cumulative freshness is shown above.');
+  } catch(error){el.textContent='Recent Apple reporting status unavailable; lifetime metrics retain their own reported cutoff.';}
+}
+loadASCReportHealth();
 loadData();
 setInterval(function(){ if(!document.getElementById('ops-file')?.files?.length) window.location.reload(); },300000);
 
