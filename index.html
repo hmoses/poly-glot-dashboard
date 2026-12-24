@@ -265,6 +265,68 @@ footer a { color: var(--accent); }
 .install-timeline-legend span { display:inline-flex; align-items:center; gap:6px; }
 .install-timeline-legend i { width:11px; height:11px; border-radius:3px; display:inline-block; }
 .install-key { background:#10b981; } .delete-key { background:#f87171; } .empty-key { background:#64748b; }
+
+/* Compact dashboard and independently verified release metadata. */
+:root { --text-faint:#91a0bd; }
+.version-grid#version-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.release-card { display:flex; flex-direction:column; min-width:0; gap:3px; padding:18px; }
+.release-card .version-platform { color:var(--text-muted); font-size:.8rem; margin-bottom:1px; letter-spacing:.04em; }
+.release-primary { display:flex; align-items:center; flex-wrap:wrap; column-gap:12px; row-gap:4px; }
+.release-card .version-number { font-size:1.65rem; line-height:1.15; margin:0; }
+.release-card .version-state { padding:3px 8px; max-width:100%; font-size:.7rem; white-space:normal; }
+.release-build { font-size:.86rem; font-weight:600; color:var(--text); }
+.release-card .version-meta { margin-top:1px; font:normal .75rem/1.4 'Inter',system-ui,sans-serif; overflow-wrap:anywhere; }
+.release-source { color:var(--text-muted); }
+.release-review { border-top:1px solid rgba(125,211,252,.18); margin-top:9px; padding-top:8px; display:flex; align-items:flex-start; flex-direction:column; gap:4px; }
+.release-review-label { font-size:.73rem; font-weight:600; color:var(--text-muted); }
+.release-review-version { font-size:.85rem; font-weight:600; }
+.refresh-button { font:inherit; font-size:.82rem; padding:8px 12px; min-height:40px; color:var(--accent); background:rgba(125,211,252,.08); border:1px solid rgba(125,211,252,.3); border-radius:8px; cursor:pointer; }
+.recent-apple { margin:18px 0; padding:14px; background:rgba(125,211,252,.05); border:1px solid rgba(125,211,252,.15); border-radius:12px; }
+.recent-apple h2 { font-size:1rem; margin-bottom:3px; }
+.recent-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.recent-metrics[hidden] { display:none; }
+.recent-metrics>div { background:var(--bg-surface); border-radius:8px; padding:10px; min-width:0; }
+.recent-number,.recent-label,.recent-period { display:block; overflow-wrap:anywhere; }
+.recent-number { font-size:1.25rem; font-weight:800; color:var(--accent); line-height:1.2; }
+.recent-label { font-size:.75rem; font-weight:600; }
+.recent-period { font-size:.65rem; color:var(--text-muted); line-height:1.4; margin-top:4px; }
+@media (max-width:768px){
+  html { scroll-padding-top:12px; }
+  .container { padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right)); }
+  nav { padding:0; }
+  .nav-inner { padding-top:9px; padding-bottom:9px; }
+  .nav-links { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+  .nav-links a, .nav-links button { display:flex; align-items:center; justify-content:center; min-height:44px; font-size:.78rem; padding:6px; text-align:center; }
+  .nav-links button { grid-column:1 / -1; }
+  .hero { padding:24px 0 20px; }
+  .hero-meta { overflow-wrap:anywhere; }
+  .section { padding:23px 0; }
+  .section-title { font-size:1.35rem; line-height:1.2; margin-bottom:6px; }
+  .section-desc { margin-bottom:14px; font-size:.86rem; }
+  .section-eyebrow { margin-bottom:8px; font-size:.62rem; padding:4px 8px; }
+  .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px; padding:12px 0; }
+  .stat-card { padding:12px; }
+  .stat-card:hover { transform:none; }
+  .stat-label { letter-spacing:.035em; font-size:.68rem; overflow-wrap:anywhere; }
+  .stat-value { font-size:clamp(1.1rem,5.2vw,1.65rem); overflow-wrap:anywhere; }
+  .stat-detail { font-size:.72rem; line-height:1.4; overflow-wrap:anywhere; }
+  .chart-card { min-width:0; padding:13px; }
+  .source-row { padding:9px; }
+  .bar-row { margin-bottom:10px; }
+  .bar-track { height:26px; }
+  .version-grid#version-grid { grid-template-columns:minmax(0,1fr) !important; gap:8px; }
+  .release-card { padding:12px 14px; }
+  .release-primary { justify-content:space-between; }
+  .release-card .version-number { font-size:1.55rem; }
+  .recent-apple { margin:12px 0; padding:10px; }
+  .recent-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .recent-metrics>div { padding:8px; }
+  .chart-card, .stat-card, .version-card, .source-row { overflow-wrap:anywhere; }
+  table { max-width:100%; overscroll-behavior-x:contain; }
+  .sparkline-row { max-width:100%; }
+}
+@media (max-width:360px) { .stat-card { padding:9px; } .stat-label { font-size:.64rem; } }
+
 </style>
 </head>
 <body>
@@ -273,7 +335,7 @@ footer a { color: var(--accent); }
   <div class="nav-links">
     <a href="https://hmoses.github.io/poly-glot-site/">Product Page</a>
     <a href="https://apps.apple.com/us/app/poly-glot-ai-workspace/id6804499285">App Store</a>
-    <a href="#production-telemetry">Product Telemetry</a><span class="live-badge"><span class="dot"></span>REPORTS</span>
+    <a href="#production-telemetry">Product Telemetry</a><a href="#app-releases">App releases</a><button type="button" id="refresh-dashboard" class="refresh-button">Refresh data</button>
   </div>
 </div></nav>
 <section class="hero"><div class="container">
@@ -281,8 +343,8 @@ footer a { color: var(--accent); }
   <p class="hero-sub">Apple App Store analytics for Poly-Glot AI Workspace: downloads, engagement, and acquisition since September 18, 2026 across <span id="hero-countries">—</span> reported territories.</p>
   <p class="hero-meta" style="margin-top:6px;font-weight:700;color:var(--green)">Since release: <span id="hero-reporting-period">September 18, 2026 – today (Pacific)</span> · Rolling daily cutoff</p>
   <p class="hero-meta" id="hero-data-coverage" style="margin-top:6px">Some report types may have a later publishing delay.</p>
-  <p class="hero-meta" id="asc-report-health" style="margin-top:10px" role="status">Checking recent Apple reporting access…</p>
-  <p class="hero-meta">Apple report last updated: <span id="last-updated">loading...</span></p>
+  <div class="recent-apple"><h2>Recent Apple reporting</h2><p class="hero-meta" id="asc-report-health" role="status">Checking recent Apple reporting access…</p><div id="recent-apple-metrics" class="recent-metrics" hidden></div></div>
+  <p class="hero-meta">Historical Apple totals last updated: <span id="last-updated">loading...</span></p>
   <p class="hero-meta" style="margin-top:6px">Daily refresh scheduled for 5 a.m. Pacific · <span id="data-freshness" role="status">Checking Apple data age…</span></p>
   <p class="hero-meta" style="margin-top:6px">Product telemetry last updated: <span id="pt-hero-updated">Checking…</span> · <a href="#production-telemetry">View telemetry</a></p>
 </div></section>
@@ -297,10 +359,10 @@ footer a { color: var(--accent); }
   <p class="card-sub" id="pt-overview-status" role="status">Checking the telemetry snapshot…</p>
   <a href="#production-telemetry">Inspect the event breakdown and production-only metrics</a>
 </div></section>
-<section class="section"><div class="container">
+<section class="section" id="app-releases"><div class="container">
   <span class="section-eyebrow">📱 App Status</span>
-  <h2 class="section-title">Current Live Versions</h2>
-  <p class="section-desc">Latest iOS & macOS releases on App Store Connect</p>
+  <h2 class="section-title">App releases</h2>
+  <p class="section-desc" id="release-status-freshness" role="status">Checking independently verified release metadata…</p>
   <div class="version-grid" id="version-grid">
     <div style="color:var(--text-faint);font-size:0.85rem;padding:20px 0">Loading version data...</div>
   </div>
@@ -825,7 +887,8 @@ async function loadData(){
   var ls=document.getElementById('load-status');
   try{
     ls.textContent='📡 Fetching data...';
-    const r=await fetch('data/analytics.json?t='+Date.now());
+    const r=await fetch('data/analytics.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw Error('Apple historical snapshot unavailable');
     ls.textContent='📊 Parsing JSON...';
     const data=await r.json();
     ls.textContent='🎨 Rendering...';
@@ -904,7 +967,7 @@ function render(data){
   retSet('ret-paid',churn?.available?(churn.by_type.other_voluntary_churn??0):null);
   retSet('ret-billing',churn?.available?(churn.by_type.billing_churn??0):null);
   retSet('ret-deletes',data.installs?.total_deletes>0?data.installs.total_deletes:null);
-  document.getElementById('retention-status').textContent='Snapshot: '+(data.updated_at||'unknown')+' · '+(churn?.available?'Last subscription event: '+(churn.latest_event_date||'unknown'):'Subscription churn report unavailable; cannot infer zero cancellations.')+(ageHours>72?' · Historical data, not current.':'');
+  document.getElementById('retention-status').textContent='Historical snapshot: '+(data.updated_at?new Date(data.updated_at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'})+' PT':'unknown')+' · '+(churn?.available?'Last subscription event: '+(churn.latest_event_date||'unknown'):'Subscription churn report unavailable; cannot infer zero cancellations.')+(ageHours>72?' · Historical data, not current.':'');
   for(const [id,values] of [['ret-plans',churn?.by_plan],['ret-reasons',churn?.by_reason]]){
     const el=document.getElementById(id);
     el.replaceChildren();
@@ -1235,45 +1298,6 @@ function render(data){
     ' · Not a verified '+periodStart+' → '+periodEnd+' campaign total; retained as a dated/cached reference.')+
     ' · To enable auto-refresh: set TIKTOK_ACCESS_TOKEN + TIKTOK_ADVERTISER_ID secrets in GitHub repo';
 
-  // Version cards — show LIVE version + any pending/in-review version per platform
-  const vg=document.getElementById('version-grid');
-  const versions=data.app_versions||[];
-  if(versions.length>0){
-    vg.innerHTML='';
-    const stateMap={'READY_FOR_SALE':['✅ Live','state-ready'],'WAITING_FOR_REVIEW':['⏳ Waiting for Review','state-waiting'],'IN_REVIEW':['🔍 In Review','state-review'],'PREPARE_FOR_SUBMISSION':['📝 Preparing','state-preparing'],'DEVELOPER_REJECTED':['↩️ Dev Rejected','state-rejected'],'REJECTED':['❌ Rejected','state-rejected'],'PENDING_DEVELOPER_RELEASE':['🚀 Pending Release','state-waiting'],'PROCESSING_FOR_APP_STORE':['⚙️ Processing','state-waiting'],'DEVELOPER_REMOVED_FROM_SALE':['🚫 Removed','state-rejected'],'REMOVED_FROM_SALE':['🚫 Removed','state-rejected'],'REPLACED_WITH_NEW_VERSION':['🔄 Replaced','state-preparing']};
-    const platName={'IOS':'📱 iPhone & iPad','MAC_OS':'💻 macOS','VISION_OS':'🥽 visionOS'};
-    const liveStates=['READY_FOR_SALE'];
-    const pendingStates=['WAITING_FOR_REVIEW','IN_REVIEW','PREPARE_FOR_SUBMISSION','PENDING_DEVELOPER_RELEASE','PROCESSING_FOR_APP_STORE'];
-    // For each platform: find the latest LIVE version + the latest PENDING version (if any)
-    ['IOS','MAC_OS'].forEach(p=>{
-      var platVersions=versions.filter(v=>v.platform===p);
-      // Find latest live
-      var liveV=null;
-      platVersions.filter(v=>liveStates.includes(v.appStoreState)).forEach(v=>{
-        if(!liveV||new Date(v.createdDate)>new Date(liveV.createdDate)) liveV=v;
-      });
-      // Find latest pending/in-review
-      var pendV=null;
-      platVersions.filter(v=>pendingStates.includes(v.appStoreState)).forEach(v=>{
-        if(!pendV||new Date(v.createdDate)>new Date(pendV.createdDate)) pendV=v;
-      });
-      // Render: pending first (if exists), then live
-      var toShow=[];
-      if(pendV) toShow.push(pendV);
-      if(liveV) toShow.push(liveV);
-      if(toShow.length===0 && platVersions.length>0){
-        // Fallback: just show the latest version regardless of state
-        platVersions.sort((a,b)=>new Date(b.createdDate)-new Date(a.createdDate));
-        toShow.push(platVersions[0]);
-      }
-      toShow.forEach(v=>{
-        const cls=v.platform==='IOS'?'ios':'macos';
-        const [label,stCls]=stateMap[v.appStoreState]||[v.appStoreState,'state-preparing'];
-        const created=v.createdDate?new Date(v.createdDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
-        vg.innerHTML+=`<div class="version-card ${cls}"><div class="version-platform">${platName[v.platform]||v.platform}</div><div class="version-number">v${v.versionString}</div><div class="version-state ${stCls}">${label}</div><div class="version-meta">${created}${v.releaseType?' · '+v.releaseType:''}</div></div>`;
-      });
-    });
-  } else { vg.innerHTML='<div style="color:var(--text-faint);font-size:0.85rem;padding:20px 0">No version data available</div>'; }
   // ============ SUBSCRIPTIONS RENDERING ============
   var subs=data.subscriptions||{};
   var subPlans=subs.plans||[];
@@ -1514,12 +1538,24 @@ async function loadASCReportHealth(){
     if(h.schema!==1||h.access!=='verified'||!d||!e)throw Error('Unverified');
     const dateText=new Date(h.checked_at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'});
     const fmt=n=>Number(n).toLocaleString();
-    el.textContent='Apple reporting access verified '+dateText+' PT. Recent downloads ('+d.period.start+' – '+d.period.end+'): '+fmt(d.first_time)+' first-time, '+fmt(d.redownloads)+' redownloads. Impression events ('+e.period.start+' – '+e.period.end+'): '+fmt(e.impression_events)+'. Recent-window data, not lifetime totals. '+(h.history_status==='snapshot_pending'?'Historical backfill requested; prior lifetime snapshot preserved until full coverage is ready.':'Historical report access ready; cumulative freshness is shown above.');
-  } catch(error){el.textContent='Recent Apple reporting status unavailable; lifetime metrics retain their own reported cutoff.';}
+    el.textContent='Checked '+dateText+' PT. '+(h.history_status==='snapshot_pending'?'Historical backfill pending; cumulative totals remain dated.':'Cumulative freshness is shown separately.');
+    const metrics=document.getElementById('recent-apple-metrics');
+    const rows=[['First-time downloads',d.first_time,d.period],['Redownloads',d.redownloads,d.period],['Impression events',e.impression_events,e.period],['Page-view events',e.page_view_events,e.period]];
+    metrics.replaceChildren();
+    for(const [label,value,period] of rows){
+      const item=document.createElement('div');
+      for(const [cls,txt] of [['recent-number',fmt(value)],['recent-label',label],['recent-period',period.start+' – '+period.end]]){
+        const span=document.createElement('span');span.className=cls;span.textContent=txt;item.append(span);
+      }
+      metrics.append(item);
+    }
+    metrics.hidden=false;
+  } catch(error){document.getElementById('recent-apple-metrics').hidden=true;el.textContent='Recent Apple reporting status unavailable; lifetime metrics retain their own reported cutoff.';}
 }
 loadASCReportHealth();
 loadData();
-setInterval(function(){ if(!document.getElementById('ops-file')?.files?.length) window.location.reload(); },300000);
+document.getElementById('refresh-dashboard').addEventListener('click',()=>window.location.reload());
+setInterval(()=>{if(!document.hidden)loadASCReportHealth();},300000);
 
 // ═══════════ POSTHOG FUNNEL DATA ═══════════
 async function loadPostHogData(){
@@ -1666,5 +1702,6 @@ loadPostHogData();
 </script>
 <script src="production-telemetry.js"></script>
 <script src="operations-report.js"></script>
+<script src="release-status.js"></script>
 </body>
 </html><!-- deploy Mon Aug 17 12:13:35 PDT 2026 -->
