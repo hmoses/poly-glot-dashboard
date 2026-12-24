@@ -110,3 +110,10 @@ assert 'id="ops-file"' in html
 print(f"Dashboard checks passed: {taps.get('Get',0)} Get taps; "
       f"{summary['total_downloads']} downloads; {installs['total_installs']} reported installs; "
       f"{summary['total_updates']} updates.")
+
+assert 'id="release-status-freshness"' in html and 'src="release-status.js"' in html
+assert 'data.app_versions' not in html, "Never render live versions from historical analytics"
+assert 'id="recent-apple-metrics"' in html
+release_js = (ROOT / "release-status.js").read_text()
+assert "data/public_build_evidence.json" in release_js and "data/release-status.json" in release_js
+subprocess.run(["node", "--check", str(ROOT / "release-status.js")], check=True)
