@@ -11,7 +11,7 @@ on:
         required: true
         default: "all"
         type: choice
-        options: [all, product, asc]
+        options: [all, product, asc, release]
 
 permissions:
   contents: write
@@ -62,6 +62,13 @@ jobs:
         shell: bash
         run: |
           python scripts/test_asc_reporting_guard.py
+          python scripts/test_release_status.py
+          node --test scripts/test-release-status.cjs
+          if [ "$REFRESH_SCOPE" = "release" ]; then
+            python scripts/refresh_release_status.py
+            exit 0
+          fi
+          python scripts/refresh_release_status.py || echo "::warning::Release status refresh failed; preserving prior verified evidence."
           args=()
           if [ "$REFRESH_SCOPE" != "product" ]; then
             python scripts/refresh_asc_report_health.py
@@ -120,6 +127,7 @@ jobs:
           # so the rebase/push step is not blocked by an unstaged posthog.json.
           git add data/analytics.json
           if [ -f data/asc-report-health.json ]; then git add data/asc-report-health.json; fi
+          if [ -f data/release-status.json ]; then git add data/release-status.json; fi
           if [ -f data/public_build_evidence.json ]; then git add data/public_build_evidence.json; fi
           if [ -f data/posthog.json ]; then
             git add data/posthog.json
