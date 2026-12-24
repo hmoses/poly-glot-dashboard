@@ -687,6 +687,22 @@ footer a { color: var(--accent); }
   </div>
 </div></section>
 
+<section id="production-telemetry" class="section"><div class="container">
+  <h2 class="section-title">Production telemetry</h2>
+  <p class="section-desc">Consented events from Apple-verified public builds only. Sandbox, unpublished and unknown-environment events are excluded. Event occurrences are not customers, purchases or paid subscribers. A dash means no qualifying observation, not zero users.</p>
+  <div class="chart-card full" style="margin-bottom:16px">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+      <label>Platform <select id="pt-platform"><option value="all">All platforms</option><option value="ios">iOS</option><option value="macos">macOS</option></select></label>
+      <label>Build <select id="pt-build"><option value="all">All public builds</option></select></label>
+      <label>Installation history <select id="pt-cohort"><option value="all">All installations</option><option value="legacy_existing">Known legacy</option><option value="new_or_unknown">New or unknown</option><option value="unattributed">Unattributed</option></select></label>
+    </div>
+    <p id="pt-status" role="status" class="card-sub">Loading production-qualified observations…</p>
+  </div>
+  <div id="pt-metrics" style="display:grid;gap:16px"></div>
+  <div class="chart-card full" style="margin-top:16px;overflow-x:auto"><h3>Provider outcomes</h3><div id="pt-providers"></div></div>
+  <p class="card-sub" style="margin-top:12px">For ordered installation cohorts, retention, restore outcomes, signed Apple observations, MRR and churn, open <a href="#operations">Private Operations</a> and load the private telemetry report. Those metrics are never published to this public site.</p>
+</div></section>
+
 <!-- ═══════════ POSTHOG FUNNEL & ENGAGEMENT SECTION ═══════════ -->
 <section class="section"><div class="container">
   <h2 class="section-title">📊 User Funnel & In-App Analytics</h2>
@@ -694,7 +710,7 @@ footer a { color: var(--accent); }
 
   <div class="chart-card full" style="margin:0 0 20px;padding:22px;border:1px solid rgba(139,92,246,.32);background:linear-gradient(130deg,rgba(99,102,241,.13),rgba(59,130,246,.035) 65%);border-radius:20px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
-      <div><div class="card-label" style="letter-spacing:.09em">RELEASE INTELLIGENCE</div><h3 style="margin:5px 0;font-size:1.2rem">Feature adoption by app build</h3><p style="color:var(--text-muted);font-size:.8rem;margin:5px 0 0">Explore consented feature events by the build recorded when the action occurred.</p></div>
+      <div><div class="card-label" style="letter-spacing:.09em">RELEASE INTELLIGENCE</div><h3 style="margin:5px 0;font-size:1.2rem">Feature adoption by app build</h3><p style="color:var(--text-muted);font-size:.8rem;margin:5px 0 0">Explore production-qualified consented feature events by public build.</p></div>
       <label style="display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:.75rem;color:var(--text-muted)" for="ph-build-filter">APP BUILD
         <select id="ph-build-filter" aria-label="Filter PostHog events by app build" style="min-width:225px;max-width:100%;background:#171b31;color:#f8fafc;border:1px solid rgba(165,180,252,.5);border-radius:12px;padding:12px 36px 12px 14px;font:600 14px system-ui;cursor:pointer"><option value="all">All builds</option></select>
       </label>
@@ -730,10 +746,10 @@ footer a { color: var(--accent); }
   <!-- Funnel Metrics Cards -->
   <p id="ph-connect-status" role="status" style="margin:0 0 16px;color:var(--text-muted);font-size:0.86rem">Checking secure analytics connection…</p>
   <div class="grid grid-3" id="ph-funnel-cards">
-    <div class="chart-card"><div class="card-label">🚀 Trial Started</div><div class="card-value" id="ph-trial-started">—</div><div class="card-sub" id="ph-trial-started-sub">Unique users who started 3-day trial</div></div>
-    <div class="chart-card"><div class="card-label">📤 First Send</div><div class="card-value" id="ph-first-send">—</div><div class="card-sub" id="ph-first-send-sub">Users who sent their first prompt</div></div>
+    <div class="chart-card"><div class="card-label">🚀 Trial Started</div><div class="card-value" id="ph-trial-started">—</div><div class="card-sub" id="ph-trial-started-sub">Client-observed trial-state events</div></div>
+    <div class="chart-card"><div class="card-label">📤 First Send</div><div class="card-value" id="ph-first-send">—</div><div class="card-sub" id="ph-first-send-sub">First-send event occurrences</div></div>
     <div class="chart-card"><div class="card-label">🤖 Provider Opened</div><div class="card-value" id="ph-provider-opened">—</div><div class="card-sub" id="ph-provider-opened-sub">Total AI provider handoffs</div></div>
-    <div class="chart-card"><div class="card-label">↩️ App Returned</div><div class="card-value" id="ph-app-returned">—</div><div class="card-sub" id="ph-app-returned-sub">Users returned after AI handoff</div></div>
+    <div class="chart-card"><div class="card-label">↩️ App Returned</div><div class="card-value" id="ph-app-returned">—</div><div class="card-sub" id="ph-app-returned-sub">App-return event occurrences</div></div>
     <div class="chart-card"><div class="card-label">🔀 Compare Used</div><div class="card-value" id="ph-compare-used">—</div><div class="card-sub" id="ph-compare-used-sub">Compare Mode activations</div></div>
     <div class="chart-card"><div class="card-label">🎁 Daily Free Send</div><div class="card-value" id="ph-daily-free">—</div><div class="card-sub" id="ph-daily-free-sub">Post-trial free sends used</div></div>
   </div>
@@ -763,7 +779,7 @@ footer a { color: var(--accent); }
 <section id="operations"><div class="container">
   <div class="section-header"><h2>Private Operations</h2></div>
   <div class="chart-card">
-    <p>Load your owner-only Neon operations report to view release health, recovery, configuration and reconciliation. This file stays in your browser and is not uploaded.</p>
+    <p>Load the owner-only Neon report for activation, provider outcomes, ordered conversion, restore, mature retention, and Apple reporting coverage. Legacy operations reports are also supported. The file stays in your browser and is not uploaded.</p>
     <label for="ops-file">Operations report (.json)</label>
     <input id="ops-file" type="file" accept=".json,application/json" style="display:block;margin:12px 0;max-width:100%">
     <p id="ops-status" role="status">No report loaded. No private metrics are published on this site.</p>
@@ -1464,7 +1480,7 @@ function render(data){
   eB.innerHTML=rows;
 }
 loadData();
-setInterval(function(){ window.location.reload(); },300000);
+setInterval(function(){ if(!document.getElementById('ops-file')?.files?.length) window.location.reload(); },300000);
 
 // ═══════════ POSTHOG FUNNEL DATA ═══════════
 async function loadPostHogData(){
@@ -1474,11 +1490,13 @@ async function loadPostHogData(){
     var ph=await r.json();
     if(!ph||ph.connected!==true||!ph.events){
       showPostHogEmpty();
+      window.pgProductionTelemetry?.setData(null);
       document.getElementById('ph-connect-status').textContent='Not connected — '+(ph&&ph.reason?ph.reason:'PostHog report unavailable')+'. Displaying unavailable metrics rather than misleading zeros.';
       return;
     }
     document.getElementById('ph-connect-status').textContent='Connected · consented feature events · period '+(ph.date_range_start||'unknown')+' → '+(ph.date_range_end||'unknown')+' · as of '+(ph.updated||'unknown')+'.';
     window.pgPostHogData=ph;
+    window.pgProductionTelemetry?.setData(ph);
     setupBuildFilter(ph);
     renderBuildEventSelection();
     return;
@@ -1488,33 +1506,39 @@ function setupBuildFilter(ph){
   var sel=document.getElementById('ph-build-filter');
   sel.innerHTML='';
   var options=[['all','All builds']];
-  Object.keys(ph.by_build||{}).sort().forEach(function(label){options.push([label,label.replace('Unattributed build','Build unknown')]);});
+  Object.keys(publicBuildGroups(ph)).sort().forEach(function(label){options.push([label,label.replace('Unattributed build','Build unknown')]);});
   options.forEach(function(o){var el=document.createElement('option');el.value=o[0];el.textContent=o[1];sel.appendChild(el);});
   sel.addEventListener('change',renderBuildEventSelection);
     ['ph-conversion-env','ph-conversion-plan','ph-conversion-cohort'].forEach(id=>document.getElementById(id).onchange=renderConversionSelection);
+}
+function publicBuildGroups(ph){
+  const groups={};
+  if(ph.conversion_environment_schema!==2||!Array.isArray(ph.conversion))return groups;
+  ph.conversion.filter(r=>r.environment==='public_build_reported'&&['ios','macos'].includes(r.platform)&&/^\d+$/.test(String(r.build))).forEach(r=>{const label=r.platform+' · '+r.build;const group=groups[label]||(groups[label]={platform:r.platform,build:r.build,events:{}});group.events[r.event]=(group.events[r.event]||0)+Number(r.count||0);});
+  return groups;
 }
 function renderBuildEventSelection(){
     var ph=window.pgPostHogData;if(!ph)return;
     renderConversionSelection();
     var selection=document.getElementById('ph-build-filter').value;
-    var groups=ph.by_build||{};
+    var groups=publicBuildGroups(ph);
     var record=groups[selection];
-    var e=selection==='all'?ph.events:(record?record.events:{});
+    var e=selection==='all'?Object.values(groups).reduce((out,g)=>{Object.entries(g.events).forEach(([k,n])=>out[k]=(out[k]||0)+n);return out;},{}):(record?record.events:{});
     var total=Object.values(e).reduce(function(sum,n){return sum+(Number(n)||0);},0);
     var unassigned=Object.keys(groups).filter(function(k){return groups[k].build==='Unattributed build';}).reduce(function(sum,k){return sum+Object.values(groups[k].events).reduce(function(a,n){return a+(Number(n)||0);},0);},0);
     var context=document.getElementById('ph-build-context');
-    context.textContent=selection==='all'?'Across all releases · '+total.toLocaleString()+' events · '+unassigned.toLocaleString()+' events without recorded build numbers':selection+' · '+total.toLocaleString()+' recorded feature events';
+    context.textContent=selection==='all'?'Across qualified public builds · '+total.toLocaleString()+' events · '+unassigned.toLocaleString()+' events without recorded build numbers':selection+' · '+total.toLocaleString()+' recorded feature events';
     var list=document.getElementById('ph-build-rows');list.innerHTML='';
     Object.keys(groups).sort().forEach(function(key){var data=groups[key];var count=Object.values(data.events).reduce(function(a,n){return a+(Number(n)||0);},0);var pill=document.createElement('span');pill.textContent=key.replace('Unattributed build','Build unknown')+' · '+count.toLocaleString();pill.style.cssText='padding:8px 12px;border-radius:999px;background:rgba(99,102,241,.13);border:1px solid rgba(139,92,246,.25);font-size:12px;color:var(--text-muted)';list.appendChild(pill);});
-    if(!Object.keys(groups).length){list.textContent='No build metadata available yet. Future build instrumentation is required for accurate release comparisons.';}
+    if(!Object.keys(groups).length){list.textContent='No production-qualified build observations available. This does not establish zero users.';}
     // Populate cards
     // Populate cards
-    setVal('ph-trial-started',e.trial_started||0);
-    setVal('ph-first-send',e.first_send||0);
-    setVal('ph-provider-opened',e.provider_opened||0);
-    setVal('ph-app-returned',e.app_returned||0);
-    setVal('ph-compare-used',e.compare_used||0);
-    setVal('ph-daily-free',e.daily_free_send_used||0);
+    setVal('ph-trial-started',e.trial_started??'—');
+    setVal('ph-first-send',e.first_send??'—');
+    setVal('ph-provider-opened',e.provider_opened??'—');
+    setVal('ph-app-returned',e.app_returned??'—');
+    setVal('ph-compare-used',e.compare_used??'—');
+    setVal('ph-daily-free',e.daily_free_send_used??'—');
     // Conversion rates
     document.getElementById('ph-first-send-sub').textContent='First-send event occurrences';
     document.getElementById('ph-app-returned-sub').textContent='App-return event occurrences';
@@ -1536,7 +1560,9 @@ function renderBuildEventSelection(){
     var maxF=Math.max.apply(null,funnel.map(function(f){return f.val}))||1;
     var fb=document.getElementById('ph-funnel-bars');
     fb.innerHTML='';
-    funnel.forEach(function(f){
+    if(!Object.keys(e).length){document.getElementById('ph-funnel-empty').style.display='block';}
+    else{document.getElementById('ph-funnel-empty').style.display='none';}
+    funnel.filter(f=>f.val>0).forEach(function(f){
       var pct=Math.round(f.val/maxF*100);
       fb.innerHTML+='<div class="bar-row"><div class="bar-label" style="min-width:130px">'+f.label+'</div><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+f.color+'"><span class="bar-count">'+f.val+'</span></div></div></div>';
     });
@@ -1544,8 +1570,10 @@ function renderBuildEventSelection(){
     var pb=document.getElementById('ph-provider-bars');
     pb.innerHTML='';document.getElementById('ph-provider-empty').style.display=selection==='all'?'none':'block';
     if(selection!=='all'){document.getElementById('ph-provider-empty').textContent='Provider-level breakdown is only available across all builds.';}
-    if(selection==='all'&&ph.providers&&Object.keys(ph.providers).length>0){
-      var pEntries=Object.entries(ph.providers).sort(function(a,b){return b[1]-a[1]});
+    var qualifiedProviders={};
+    if(ph.production_event_schema===1) (ph.conversion||[]).filter(r=>r.environment==='public_build_reported'&&r.event==='provider_opened'&&['chatgpt','claude','gemini','grok','perplexity','mistral','duckduckgo','huggingchat'].includes(r.provider)).forEach(r=>qualifiedProviders[r.provider]=(qualifiedProviders[r.provider]||0)+r.count);
+    if(selection==='all'&&Object.keys(qualifiedProviders).length>0){
+      var pEntries=Object.entries(qualifiedProviders).sort(function(a,b){return b[1]-a[1]});
       var maxP=pEntries[0][1]||1;
       pb.innerHTML='';
       pEntries.forEach(function(p){
@@ -1582,9 +1610,9 @@ function renderConversionSelection(){
   }
   const totals={};
   selected.forEach(r=>{totals[r.event]=(totals[r.event]||0)+Number(r.count||0);});
-  Object.entries(ids).forEach(([id,event])=>setVal('ph-conversion-'+id,totals[event]||0));
+  Object.entries(ids).forEach(([id,event])=>setVal('ph-conversion-'+id,totals[event]??'—'));
   const n=totals.checkout_requested||0;
-  setVal('ph-conversion-rate',n?((totals.purchase_success||0)/n*100).toFixed(1)+'%':'—');
+  setVal('ph-conversion-rate',n&&totals.purchase_success!==undefined?(totals.purchase_success/n*100).toFixed(1)+'%':'—');
   status.textContent='Event report '+(ph.date_range_start||'unknown')+' through '+(ph.date_range_end||'unknown')+'; refreshed '+(ph.updated||'unknown')+'. Opt-in telemetry only; legacy cancellation events can overlap rapid returns. Missing delivery is not proof of no customers.';
 }
 function showPostHogEmpty(){
@@ -1594,6 +1622,7 @@ function showPostHogEmpty(){
 function setVal(id,v){var el=document.getElementById(id);if(el)el.textContent=typeof v==='number'?v.toLocaleString():v;}
 loadPostHogData();
 </script>
+<script src="production-telemetry.js"></script>
 <script src="operations-report.js"></script>
 </body>
 </html><!-- deploy Mon Aug 17 12:13:35 PDT 2026 -->

@@ -1007,15 +1007,13 @@ def fetch_posthog_data():
     host = (os.environ.get("POSTHOG_HOST") or "https://us.posthog.com").rstrip("/")
     path = "data/posthog.json"
     events = ["products_loaded", "products_unavailable", "checkout_requested", "app_opened", "paywall_shown", "paywall_dismissed", "purchase_tapped", "purchase_success", "purchase_failed", "purchase_cancelled", "purchase_restored", "trial_expired", "paid_entitlement_observed", "subscription_expired", "trial_started", "first_send", "provider_opened", "app_returned", "compare_used", "daily_free_send_used", "update_check_completed", "update_prompt_shown", "update_download_tapped", "update_later_tapped", "app_version_seen", "app_version_updated", "template_collection_selected", "template_catalog_viewed", "template_experience_opened", "onboarding_started", "onboarding_completed", "first_send_attempted", "trial_offer_presented", "checkout_preflight_passed", "checkout_preflight_failed", "storekit_purchase_invoked", "checkout_immediate_cancel", "checkout_pending", "checkout_recovery_shown", "checkout_retry", "entitlement_verification_failed", "entitlement_sync_completed", "post_checkout_resume_completed", "critical_update_required", "critical_update_completed", "live_compare_started", "live_compare_completed", "live_compare_failed", "magic_studio_opened", "magic_studio_handoff_completed", "response_imported"]
+    events = list(dict.fromkeys(events + ["first_prompt_entered", "first_provider_handoff", "first_response_imported", "first_comparison_completed", "guided_tour_started", "guided_tour_completed", "guided_tour_skipped", "provider_handoff_succeeded", "provider_handoff_failed", "response_paste_succeeded", "response_paste_failed", "response_import_failed", "export_responses_succeeded", "export_responses_failed", "export_responses_cancelled", "subscription_verification_completed", "restore_requested", "restore_succeeded", "restore_no_entitlement", "restore_failed"]))
+    provider_allowlist = {"chatgpt", "claude", "gemini", "grok", "perplexity", "mistral", "duckduckgo", "huggingchat"}
     common = {"date_range_start": REPORT_START, "date_range_end": REPORT_END,
               "updated": datetime.now(timezone.utc).isoformat()}
     if not key:
         print("PostHog personal API key absent: metrics unavailable (not zero).")
-        with open(path, "w", encoding="utf8") as file:
-            json.dump({**common, "connected": False,
-                       "reason": "POSTHOG_PERSONAL_API_KEY not configured",
-                       "events": {}, "providers": {}, "platform_split": {}}, file, indent=2)
-        return
+        return False
     period_after = datetime.combine(calendar_date.fromisoformat(REPORT_START),
                                     datetime.min.time(), tzinfo=PACIFIC_TZ).isoformat()
     period_before = datetime.combine(calendar_date.fromisoformat(REPORT_END) + timedelta(days=1),
@@ -1043,10 +1041,10 @@ def fetch_posthog_data():
                       "coalesce(nullIf(toString(properties.build_number), ''), 'Unattributed build'), "
                       "coalesce(nullIf(toString(properties.plan), ''), 'unknown'), "
                       "coalesce(nullIf(toString(properties.is_sandbox), ''), 'unknown'), "
-                      "coalesce(nullIf(toString(properties.install_cohort), ''), 'unattributed'), count(), min(timestamp), max(timestamp) "
+                      "coalesce(nullIf(toString(properties.install_cohort), ''), 'unattributed'), count(), min(timestamp), max(timestamp), coalesce(nullIf(toString(properties.provider), ''), 'unknown') "
                       "FROM events WHERE " + filter_clause +
                       " AND event IN (" + ",".join("'" + name + "'" for name in events) + ") "
-                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort, toStartOfHour(timestamp) LIMIT 50000",
+                      "GROUP BY event, properties.platform, properties.build_number, properties.plan, properties.is_sandbox, properties.install_cohort, properties.provider, toStartOfHour(timestamp) LIMIT 50000",
     }
     try:
         for name, sql in queries.items():
@@ -1067,7 +1065,7 @@ def fetch_posthog_data():
             if len(row) >= 2 and row[0] in event_counts:
                 event_counts[row[0]] = int(row[1])
         providers = {str(row[0]): int(row[1]) for row in rows["providers"]
-                     if len(row) >= 2 and row[0]}
+                     if len(row) >= 2 and row[0] in provider_allowlist}
         platforms = {"ios": 0, "macos": 0}
         for row in rows["platforms"]:
             if len(row) >= 2 and row[0] in platforms:
@@ -1076,9 +1074,9 @@ def fetch_posthog_data():
         for row in rows["builds"]:
             if len(row) < 4 or row[0] not in event_counts:
                 continue
-            platform = str(row[1] or "unknown")
+            platform = str(row[1]) if row[1] in ("ios", "macos") else "unknown"
             build = str(row[2] or "Unattributed build")
-            if build.lower() in ("null", "none", "undefined", "0"):
+            if not build.isdigit() or int(build) == 0:
                 build = "Unattributed build"
             label = platform + " · " + build
             if label not in by_build:
@@ -1088,41 +1086,43 @@ def fetch_posthog_data():
         conversion_counts = defaultdict(int)
         classified_totals = defaultdict(int)
         for row in rows["conversion"]:
-            if len(row) < 9 or row[0] not in event_counts:
+            if len(row) < 10 or row[0] not in event_counts:
                 continue
             platform = str(row[1]) if row[1] in ("ios", "macos") else "unknown"
             build = str(row[2] or "Unattributed build")
-            if not build.isdigit(): build = "Unattributed build"
+            if not build.isdigit() or int(build) == 0: build = "Unattributed build"
             environment = classify(platform, build, row[4], row[7], row[8], evidence)
             plan = str(row[3]) if row[3] in ("monthly", "annual") else "unknown"
             cohort = row[5] if row[5] in ("legacy_existing", "new_or_unknown") else "unattributed"
             count = int(row[6])
-            conversion_counts[(row[0], platform, build, plan, environment, cohort)] += count
+            provider = str(row[9]) if row[9] in provider_allowlist else "unknown"
+            conversion_counts[(row[0], platform, build, plan, environment, cohort, provider)] += count
             classified_totals[row[0]] += count
         # Fail closed if PostHog truncates grouped results or snapshots disagree.
         if any(classified_totals[event] != count for event, count in event_counts.items()):
             raise RuntimeError("Conversion group totals do not reconcile with source events")
         conversion = [
             {"event": event, "platform": platform, "build": build, "plan": plan,
-             "environment": environment, "install_cohort": cohort, "count": count}
-            for (event, platform, build, plan, environment, cohort), count in sorted(conversion_counts.items())
+             "environment": environment, "install_cohort": cohort, "provider": provider, "count": count}
+            for (event, platform, build, plan, environment, cohort, provider), count in sorted(conversion_counts.items())
         ]
         result = {**common, "connected": True, "events": event_counts,
-                  "conversion": conversion, "conversion_cohort_schema": 1, "conversion_environment_schema": 2,
+                  "conversion": conversion, "conversion_cohort_schema": 1, "conversion_environment_schema": 2, "production_event_schema": 1,
                   "providers": providers, "platform_split": platforms,
                   "by_build": by_build,
                   "measurement": "Consented app events only; release-aware environment labels are not verified customer purchases."}
         with open(path, "w", encoding="utf8") as file:
             json.dump(result, file, indent=2)
         print("PostHog analytics fetched:", event_counts)
+        return True
     except Exception as exc:
         # API errors do not silently turn real usage into zeros.
         print("PostHog report unavailable:", type(exc).__name__, str(exc)[:160])
-        with open(path, "w", encoding="utf8") as file:
-            json.dump({**common, "connected": False, "reason": "PostHog query unavailable",
-                       "events": {}, "providers": {}, "platform_split": {}}, file, indent=2)
+        return False
 
 
 if __name__ == "__main__":
-    main()
-    fetch_posthog_data()
+    if "--posthog-only" not in sys.argv:
+        main()
+    if not fetch_posthog_data():
+        sys.exit(1)

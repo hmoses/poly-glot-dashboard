@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'production-telemetry.js'
+      - 'operations-report.js'
+      - 'scripts/test-production-telemetry.cjs'
+      - '.github/workflows/refresh-analytics.yml'
       - 'fetch_analytics.py'
       - 'conversion_environment.py'
       - 'data/public_build_evidence.json'
@@ -17,6 +21,10 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'production-telemetry.js'
+      - 'operations-report.js'
+      - 'scripts/test-production-telemetry.cjs'
+      - '.github/workflows/refresh-analytics.yml'
       - 'fetch_analytics.py'
       - 'conversion_environment.py'
       - 'data/public_build_evidence.json'
@@ -47,3 +55,4 @@ jobs:
           python scripts/test_conversion_environment.py
           python scripts/validate_conversion_snapshot.py
           python scripts/validate_dashboard.py
+          node --test scripts/test-production-telemetry.cjs
