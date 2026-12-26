@@ -1,11 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {qualified,count,byProvider,sections}=require('../production-telemetry.js');
 const base={event:'provider_handoff_succeeded',platform:'ios',build:'1220',provider:'mistral',install_cohort:'legacy_existing',environment:'public_build_reported',count:4};
-const data={connected:true,conversion_environment_schema:2,production_event_schema:1,conversion:[base,{...base,environment:'sandbox',count:999},{...base,environment:'unpublished_build',count:999},{...base,environment:'public_build_unknown_environment',count:999},{...base,environment:'unverified_build',count:999},{...base,event:'provider_handoff_failed',platform:'macos',count:1},{...base,provider:'unknown',event:'response_imported',count:1}]};
+const data={connected:true,conversion_environment_schema:2,production_event_schema:1,events:{provider_handoff_succeeded:4000,provider_handoff_failed:1,response_imported:1},conversion:[base,{...base,environment:'sandbox',count:999},{...base,environment:'unpublished_build',count:999},{...base,environment:'public_build_unknown_environment',count:999},{...base,environment:'unverified_build',count:999},{...base,event:'provider_handoff_failed',platform:'macos',count:1},{...base,provider:'unknown',event:'response_imported',count:1}]};
 test('production only and filtered scope',()=>{const rows=qualified(data);assert.equal(rows.length,3);assert.equal(count(rows,'provider_handoff_succeeded'),4);assert.equal(count(qualified(data,{platform:'macos'}),'provider_handoff_succeeded'),null);assert.equal(qualified(data,{cohort:'new_or_unknown'}).length,0);assert.equal(qualified(data,{build:'ios · 1220'}).length,2);});
 test('provider breakdown excludes tests and unknown provider',()=>assert.deepEqual(byProvider(qualified(data)),{mistral:{provider_handoff_succeeded:4,provider_handoff_failed:1}}));
 test('missing telemetry does not imply zero users',()=>{assert.equal(qualified({connected:true,conversion:[]}),null);assert.equal(qualified({connected:false,conversion:[]}),null);assert.equal(count([], 'first_prompt_entered'),null);assert.equal(count([{...base,count:0}],base.event),0)});
-test('new native events mapped',()=>{const all=sections.flatMap(x=>x[1].map(y=>y[0]));for(const name of ['first_prompt_entered','first_response_imported','first_comparison_completed','guided_tour_completed','subscription_verification_completed','restore_failed','provider_handoff_failed'])assert.ok(all.includes(name));});
+test('new native events mapped',()=>{const all=sections.flatMap(x=>x[1].map(y=>y[0]));for(const name of ['app_opened','app_returned','first_prompt_entered','first_response_imported','first_comparison_completed','guided_tour_completed','subscription_verification_completed','restore_failed','provider_handoff_failed'])assert.ok(all.includes(name));});
 const {coverage,diagnosticEvents}=require('../production-telemetry.js');
 test('diagnostic totals reconcile, without promoting unverified events into production',()=>{
  const snapshot={...data,events:{provider_handoff_succeeded:4000,provider_handoff_failed:1,response_imported:1}};
@@ -18,6 +18,8 @@ test('diagnostic totals reconcile, without promoting unverified events into prod
  assert.deepEqual(diagnosticEvents(snapshot,'public_build_reported','macos'),[['provider_handoff_failed',1]]);
  assert.equal(count(qualified(snapshot),'provider_handoff_succeeded'),4);
  assert.equal(coverage({...snapshot,events:{...snapshot.events,provider_handoff_succeeded:3999}}),null);
+ assert.equal(qualified({...snapshot,events:{...snapshot.events,provider_handoff_succeeded:3999}}),null);
+ assert.equal(coverage({...snapshot,conversion:[{...snapshot.conversion[0],build:'0'},...snapshot.conversion.slice(1)]}),null);
  assert.equal(diagnosticEvents({...snapshot,connected:false}),null);
 });
 test('actual saved snapshot: all source events reconciled without hidden observations',()=>{
