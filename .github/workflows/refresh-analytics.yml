@@ -117,6 +117,8 @@ jobs:
           PY
           python scripts/validate_conversion_snapshot.py
           python scripts/validate_dashboard.py
+          python scripts/test_apple_subscription_state.py
+          node --test scripts/test-funnel-evidence.cjs scripts/test-production-telemetry.cjs
 
       - name: Commit and push if changed
         shell: bash

@@ -1,0 +1,36 @@
+name: Dashboard regression gate
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - '**.js'
+      - '**.cjs'
+      - '**.py'
+      - 'data/**'
+      - '.github/workflows/dashboard-regressions.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dashboard-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: All offline source and aggregation regressions
+        shell: bash
+        run: |
+          pip install -r requirements.txt
+          for f in scripts/test_*.py scripts/validate_*.py; do python "$f"; done
+          node --test scripts/test-funnel-evidence.cjs scripts/test-production-telemetry.cjs scripts/test-release-status.cjs
+      - name: Offline browser smoke (Chromium and WebKit)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium webkit
+          node --test scripts/test-funnel-browser.cjs

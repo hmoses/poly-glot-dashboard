@@ -11,6 +11,7 @@ from datetime import datetime, timezone, timedelta, date as calendar_date
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 from conversion_environment import classify, refresh_evidence
+from apple_subscription_state import summarize_subscription_state
 from asc_reporting_guard import preflight, load_archive, write_archive, combine_archive, preserve_observed_dates, CORE_REPORTS, iter_segments
 
 APP_ID = os.environ.get("ASC_APP_ID", "6804499285")
@@ -600,7 +601,7 @@ def main():
         "plans": [],
         "total_events": 0,
         "total_active": 0,
-        "total_revenue_estimate": 0.0,
+        "total_revenue_estimate": None,  # legacy key; no estimate without authoritative financial evidence
         "events_by_type": {},
         "events_by_date": {},
         "events_by_country": {},
@@ -707,45 +708,19 @@ def main():
         }
         print(f"  Events: {total_events} | Types: {dict(events_by_type)}")
 
-    # Process subscription state (active subscribers)
-    if sub_state_rows:
-        active_by_plan = defaultdict(int)
-        total_active = 0
-        state_rows = dedupe_latest(filter_app_rows(sub_state_rows))
-        state_dates = [r.get("Date") or r.get("Event Date") or r.get("State Date") for r in state_rows]
-        latest_state_date = max((d for d in state_dates if d), default=None)
-        subscription_data["state_report_date"] = latest_state_date
-        subscription_data["state_report_available"] = bool(latest_state_date)
-        for row in state_rows:
-            if not latest_state_date or (row.get("Date") or row.get("Event Date") or row.get("State Date")) != latest_state_date:
-                continue
-            state = row.get('State', '')
-            counts = int(row.get('Counts', '0') or '0')
-            if state in ('Active', 'active', 'ACTIVE'):
-                sub_name = row.get('Subscription Name', row.get('Product', 'Unknown'))
-                active_by_plan[sub_name] += counts
-                total_active += counts
-        subscription_data["total_active"] = total_active
-        subscription_data["active_by_plan"] = dict(active_by_plan)
-        subscription_data["raw_state"] = state_rows[:50]
-        print(f"  Active subs: {total_active}")
+    # Apple Analytics state rows are classified by exact documented State Metric.
+    # The older generic State/Active label cannot distinguish free and paid.
+    state_rows = dedupe_latest(filter_app_rows(sub_state_rows)) if sub_state_rows else []
+    subscription_data.update(summarize_subscription_state(state_rows))
+    subscription_data["raw_state"] = state_rows[:50]
+    latest_state_date = subscription_data["state_report_date"]
+    print(f"  Subscription state: {latest_state_date or 'unavailable'} "
+          f"({'classified report' if subscription_data['state_report_available'] else 'unavailable'})")
 
-    # Estimate revenue from events (Subscribe events × price)
-    price_map = {}
-    for plan in subscription_data["plans"]:
-        if plan['price']:
-            price_map[plan['name']] = plan['price']
-
-    total_revenue = 0.0
-    total_proceeds = 0.0
-    for row in subscription_data.get("raw_events", []):
-        evt = row.get('Event', '')
-        if 'subscribe' in evt.lower() or 'renew' in evt.lower() or 'reactivat' in evt.lower():
-            sub_name = row.get('Subscription Name', '')
-            counts = int(row.get('Counts', '0') or '0')
-            price = price_map.get(sub_name, 0)
-            total_revenue += price * counts
-    subscription_data["total_revenue_estimate"] = round(total_revenue, 2)
+    # Never infer revenue from event counts, truncated examples, storefront prices,
+    # or client entitlement observations. The private authoritative report retains
+    # financial metrics independently.
+    subscription_data["total_revenue_estimate"] = None
 
     output["subscriptions"] = subscription_data
     output["summary"]["total_subscriptions"] = subscription_data["total_events"]

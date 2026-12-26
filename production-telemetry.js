@@ -1,15 +1,15 @@
 (function(){
 'use strict';
 const sections=[
- ['Activation and onboarding', [['first_prompt_entered','First prompt entered'],['first_provider_handoff','First provider handoff'],['first_response_imported','First collected response'],['first_comparison_completed','First comparison completed'],['guided_tour_started','Guided tour started'],['guided_tour_completed','Guided tour completed'],['guided_tour_skipped','Guided tour skipped']]],
+ ['Activation and onboarding', [['app_opened','App opened'],['app_returned','App returned'],['first_prompt_entered','First prompt entered'],['first_provider_handoff','First provider handoff'],['first_response_imported','First collected response'],['first_comparison_completed','First successful comparison completed'],['guided_tour_started','Guided tour started'],['guided_tour_completed','Guided tour completed'],['guided_tour_skipped','Guided tour skipped']]],
  ['Provider and response reliability', [['provider_handoff_succeeded','Provider handoff succeeded'],['provider_handoff_failed','Provider handoff failed'],['response_paste_succeeded','Response paste succeeded'],['response_paste_failed','Response paste failed'],['response_imported','Response imported'],['response_import_failed','Response import failed']]],
  ['Compare and export', [['live_compare_started','Live Compare started'],['live_compare_completed','Live Compare completed'],['live_compare_failed','Live Compare failed'],['export_responses_succeeded','Export succeeded'],['export_responses_failed','Export failed'],['export_responses_cancelled','Export cancelled'],['magic_studio_handoff_completed','Magic Studio handoff completed']]],
- ['Checkout and restore', [['purchase_tapped','Purchase tapped'],['checkout_requested','Checkout requested'],['checkout_preflight_passed','Checkout preflight passed'],['checkout_preflight_failed','Checkout preflight failed'],['storekit_purchase_invoked','StoreKit invoked'],['checkout_immediate_cancel','Immediate checkout return'],['checkout_pending','Checkout pending'],['checkout_recovery_shown','Recovery shown'],['checkout_retry','Checkout retry'],['purchase_success','Client-observed purchase success'],['purchase_failed','Purchase failure'],['post_checkout_resume_completed','Post-checkout continuation'],['subscription_verification_completed','Subscription verification completed'],['restore_requested','Restore requested'],['restore_succeeded','Restore succeeded'],['restore_no_entitlement','Restore: no entitlement'],['restore_failed','Restore failed'],['trial_started','Trial state observed'],['paid_entitlement_observed','Paid entitlement observed']]]
+ ['Checkout and restore', [['purchase_tapped','Purchase tapped'],['checkout_requested','Checkout requested'],['checkout_preflight_passed','Checkout preflight passed'],['checkout_preflight_failed','Checkout preflight failed'],['storekit_purchase_invoked','StoreKit invoked'],['checkout_immediate_cancel','Immediate checkout return'],['checkout_pending','Checkout pending'],['checkout_recovery_shown','Recovery shown'],['checkout_retry','Checkout retry'],['purchase_success','Client-observed purchase success'],['purchase_failed','Purchase failure'],['post_checkout_resume_completed','Post-checkout continuation'],['subscription_verification_completed','Subscription verification completed'],['restore_requested','Restore requested'],['restore_succeeded','Restore succeeded'],['restore_no_entitlement','Restore: no entitlement'],['restore_failed','Restore failed'],['trial_started','Client trial state observed'],['paid_entitlement_observed','Paid entitlement observed']]]
 ];
 const providers=new Set(['chatgpt','claude','gemini','grok','perplexity','mistral','duckduckgo','huggingchat']);
 function qualified(ph,selection={}){
- if(!ph||ph.connected!==true||ph.conversion_environment_schema!==2||!Array.isArray(ph.conversion))return null;
- return ph.conversion.filter(r=>r.environment==='public_build_reported'&&['ios','macos'].includes(r.platform)&&/^\d+$/.test(String(r.build))&&Number.isSafeInteger(r.count)&&r.count>=0&&(!selection.platform||selection.platform==='all'||r.platform===selection.platform)&&(!selection.build||selection.build==='all'||r.platform+' · '+r.build===selection.build)&&(!selection.cohort||selection.cohort==='all'||r.install_cohort===selection.cohort));
+ if(!coverage(ph))return null;
+ return ph.conversion.filter(r=>r.environment==='public_build_reported'&&['ios','macos'].includes(r.platform)&&/^[1-9]\d*$/.test(String(r.build))&&Number.isSafeInteger(r.count)&&r.count>=0&&(!selection.platform||selection.platform==='all'||r.platform===selection.platform)&&(!selection.build||selection.build==='all'||r.platform+' · '+r.build===selection.build)&&(!selection.cohort||selection.cohort==='all'||r.install_cohort===selection.cohort));
 }
 function count(rows,event){
  if(!rows)return null;
@@ -38,6 +38,7 @@ function coverage(ph){
  let total=0;
  for(const r of ph.conversion){
   if(!Object.hasOwn(environments,r.environment)||!Object.hasOwn(ph.events,r.event)||!Number.isSafeInteger(r.count)||r.count<0||!Number.isSafeInteger(total+r.count))return null;
+  if(r.environment==='public_build_reported'&&(!['ios','macos'].includes(r.platform)||!/^[1-9]\d*$/.test(String(r.build))))return null;
   counts[r.environment]+=r.count;total+=r.count;eventTotals[r.event]=(eventTotals[r.event]||0)+r.count;
  }
  for(const [event,n] of Object.entries(ph.events))if(!Number.isSafeInteger(n)||n<0||(eventTotals[event]||0)!==n)return null;
@@ -128,6 +129,6 @@ function setData(data){
 }
 for(const node of [platform,build,cohort])node.addEventListener('change',render);
 for(const node of [diagnosticEnv,diagnosticPlatform])node.addEventListener('change',renderDiagnostics);
-window.pgProductionTelemetry={setData};
+window.pgProductionTelemetry={setData,qualified,coverage};
 setData(window.pgPostHogData||null);
 })();
