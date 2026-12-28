@@ -27,9 +27,60 @@ def build_status(downloads,engagement,history_ready,checked_at):
                           "tap_events":int(engagement["counts"].get("Tap",0))},
             "scope":"Recent available ongoing reports only; not cumulative totals or unique-user conversion rates."}
 
+def subscription_status(event_rows,state_rows,checked_at):
+    """Aggregate-only recent evidence; never expose raw rows or identities."""
+    from apple_subscription_events import summarize_subscription_events
+    from apple_subscription_state import summarize_subscription_state
+    events=summarize_subscription_events(event_rows)
+    states=summarize_subscription_state(state_rows)
+    # No paid category is not proof of zero; no rows means unavailable.
+    # Do not include geographic/plan-level churn, raw records or revenue.
+    return {"schema":1,"checked_at":checked_at,"scope":"recent_ongoing",
+            "total_events":events["total_events"],"events_by_type":events["events_by_type"],
+            "events_by_date":events["events_by_date"],
+            "state_report_date":states["state_report_date"],
+            "state_report_available":states["state_report_available"],
+            "reported_state_metrics":states["reported_state_metrics"],
+            "active_by_plan":states["active_by_plan"]}
+
+def write_status(result):
+    target=ROOT/"data/asc-report-health.json"
+    fd,temp=tempfile.mkstemp(dir=target.parent,prefix=".asc-health-")
+    try:
+        with os.fdopen(fd,"w") as file:json.dump(result,file,indent=2);file.write("\n")
+        os.replace(temp,target)
+    finally:
+        if os.path.exists(temp):os.unlink(temp)
+
+def fetch_subscription_status(f):
+    def fetch(name):
+        rid=f.find_report_id(f.REQ_ONGOING,name)
+        if not rid:raise RuntimeError("Subscription report unavailable")
+        return f.dedupe_latest(f.filter_app_rows(f.get_report_rows(rid)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        events,states=pool.map(fetch,("App Store Subscription Event Report Standard","App Store Subscription State Report Standard"))
+    return subscription_status(events,states,datetime.now(timezone.utc).isoformat())
+
 def main():
     import fetch_analytics as f
     from asc_reporting_guard import preflight,ReportPending
+    target=ROOT/"data/asc-report-health.json"
+    previous=json.loads(target.read_text())
+    try:
+        subscriptions=fetch_subscription_status(f)
+    except Exception as exc:
+        print("Subscription report refresh unavailable:",type(exc).__name__,"(retaining dated evidence)")
+        if "--subscriptions-only" in sys.argv:raise
+        subscriptions=previous.get("subscriptions")
+    if "--subscriptions-only" in sys.argv:
+        previous["subscriptions"]=subscriptions
+        write_status(previous)
+        print("Verified current subscription report (recent only).")
+        return
+    # Save the independently verified subscription report even if acquisition is delayed.
+    if subscriptions is not None:
+        previous["subscriptions"]=subscriptions
+        write_status(previous)
     history=True
     try:
         preflight(f.api_get,f.APP_ID,f.REQ_ONGOING,f.REQ_HISTORICAL,f.REPORT_CACHE)
@@ -49,12 +100,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         downloads,engagement=pool.map(fetch,("App Downloads Standard","App Store Discovery and Engagement Standard"))
     result=build_status(downloads,engagement,history,datetime.now(timezone.utc).isoformat())
-    target=ROOT/"data/asc-report-health.json"
-    fd,temp=tempfile.mkstemp(dir=target.parent,prefix=".asc-health-")
-    try:
-        with os.fdopen(fd,"w") as file:json.dump(result,file,indent=2);file.write("\n")
-        os.replace(temp,target)
-    finally:
-        if os.path.exists(temp):os.unlink(temp)
+    if subscriptions is not None:result["subscriptions"]=subscriptions
+    write_status(result)
     print("Verified current Apple reporting access; historical status:",result["history_status"])
 if __name__=="__main__":main()

@@ -34,3 +34,19 @@ Regressions (offline):
 - `python3 scripts/test_apple_subscription_state.py`
 - `node --test scripts/test-funnel-evidence.cjs scripts/test-production-telemetry.cjs`
 - `node --test scripts/test-funnel-browser.cjs` (Playwright Chromium/WebKit installed; current test dependency pinned in the dashboard regression workflow). Tests render the actual dashboard at 390- and 1,440-pixel viewport widths using only the saved public data and synthetic qualified/excluded/malformed fixtures; all external requests are blocked.
+
+## Subscription report format compatibility
+The Standard report returned on December 28, 2026 uses Event Name / Event Group
+and a singular Free trial state, differing from the documented field names.
+Normalize the verified free-trial activation alias and exact state labels;
+never infer a paid event from an unfamiliar value or a StoreKit success.
+Conflicting event columns, malformed counts, or undated rows fail closed.
+Known aliases normalize before deduplication. Raw subscription rows stay in
+the private archive. The rolling report health file contains only aggregate
+subscription evidence and the fetch timestamp. Run
+`python3 scripts/refresh_asc_report_health.py --subscriptions-only` to verify
+and refresh only the subscription subsection while historical backfill is
+pending. The usual health refresh includes this same read. The dashboard
+selects independently newer dated event/state reports, explicitly marking
+recent-only event scope; it does not add historical and rolling counts or
+convert missing paid categories into zero.

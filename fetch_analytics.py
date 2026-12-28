@@ -12,6 +12,7 @@ from collections import defaultdict
 from zoneinfo import ZoneInfo
 from conversion_environment import classify, refresh_evidence
 from apple_subscription_state import summarize_subscription_state
+from apple_subscription_events import canonical_subscription_row, summarize_subscription_events
 from asc_reporting_guard import preflight, load_archive, write_archive, combine_archive, preserve_observed_dates, CORE_REPORTS, iter_segments
 
 APP_ID = os.environ.get("ASC_APP_ID", "6804499285")
@@ -191,6 +192,7 @@ def dedupe_latest(rows):
     metric_fields = {"Counts", "Unique Counts", "_date"}
     latest = {}
     for row in rows:
+        row = canonical_subscription_row(row)
         key = tuple(sorted((k, str(v)) for k, v in row.items() if k not in metric_fields))
         proc_date = str(row.get("_date", "") or "")
         current = latest.get(key)
@@ -651,68 +653,17 @@ def main():
     except Exception as e:
         print(f"  Subscription group fetch error: {e}")
 
-    # Process subscription events
-    if sub_event_rows:
-        unique = dedupe_latest(filter_app_rows(sub_event_rows))
-
-        events_by_type = defaultdict(int)
-        events_by_date = defaultdict(int)
-        events_by_country = defaultdict(int)
-        total_events = 0
-        churn_by_type = defaultdict(int)
-        churn_by_date = defaultdict(int)
-        churn_by_plan = defaultdict(int)
-        churn_by_reason = defaultdict(int)
-        churn_by_country = defaultdict(int)
-        for row in unique:
-            counts = int(row.get('Counts', '0') or '0')
-            total_events += counts
-            event = row.get('Event Sub Type') or row.get('Event') or 'Unknown'
-            day = row.get('Event Date') or row.get('Date') or ''
-            grouping = (row.get('Event Grouping') or '').strip().lower()
-            kind = event.strip().lower()
-            events_by_type[event] += counts
-            if day:
-                events_by_date[day] += counts
-            events_by_country[row.get('Territory', '')] += counts
-            category = None
-            if kind.startswith('voluntary churn from free trial'):
-                category = 'trial_cancellations'
-            elif kind.startswith('voluntary churn') or grouping == 'voluntary churn':
-                category = 'other_voluntary_churn'
-            elif kind.startswith('involuntary churn') or grouping == 'involuntary churn':
-                category = 'billing_churn'
-            if category:
-                churn_by_type[category] += counts
-                if day:
-                    churn_by_date[day] += counts
-                churn_by_plan[row.get('Subscription Name') or 'Unknown'] += counts
-                churn_by_country[row.get('Territory') or 'Unknown'] += counts
-                churn_by_reason[row.get('Cancellation Reason') or row.get('Cancel Reason') or 'Unavailable'] += counts
-
-        subscription_data["total_events"] = total_events
-        subscription_data["events_by_type"] = dict(sorted(events_by_type.items(), key=lambda x: -x[1]))
-        subscription_data["events_by_date"] = dict(sorted(events_by_date.items()))
-        subscription_data["events_by_country"] = dict(sorted(events_by_country.items(), key=lambda x: -x[1]))
-        subscription_data["raw_events"] = unique[:50]
-        subscription_data["churn"] = {
-            "available": bool(unique) and all(
-                (r.get("Event Sub Type") or r.get("Event Grouping")) and
-                (r.get("Event Date") or r.get("Date")) for r in unique),
-            "by_type": dict(churn_by_type),
-            "by_date": dict(sorted(churn_by_date.items())),
-            "by_plan": dict(churn_by_plan),
-            "by_country": dict(churn_by_country),
-            "by_reason": dict(churn_by_reason),
-            "latest_event_date": max(events_by_date, default=None),
-        }
-        print(f"  Events: {total_events} | Types: {dict(events_by_type)}")
+    # Process current and documented subscription report columns consistently.
+    unique = dedupe_latest(filter_app_rows(sub_event_rows))
+    subscription_data.update(summarize_subscription_events(unique))
+    subscription_data["raw_events"] = []  # Raw report rows remain in the private archive.
+    print(f"  Events: {subscription_data['total_events']} | Types: {subscription_data['events_by_type']}")
 
     # Apple Analytics state rows are classified by exact documented State Metric.
     # The older generic State/Active label cannot distinguish free and paid.
     state_rows = dedupe_latest(filter_app_rows(sub_state_rows)) if sub_state_rows else []
     subscription_data.update(summarize_subscription_state(state_rows))
-    subscription_data["raw_state"] = state_rows[:50]
+    subscription_data["raw_state"] = []  # Publish aggregate state only.
     latest_state_date = subscription_data["state_report_date"]
     print(f"  Subscription state: {latest_state_date or 'unavailable'} "
           f"({'classified report' if subscription_data['state_report_available'] else 'unavailable'})")

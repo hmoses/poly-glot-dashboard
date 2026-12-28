@@ -930,7 +930,10 @@ async function loadData(){
     const r=await fetch('data/analytics.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw Error('Apple historical snapshot unavailable');
     ls.textContent='📊 Parsing JSON...';
-    const data=await r.json();
+    const historical=await r.json();
+    let health=null;
+    try {const hr=await fetch('data/asc-report-health.json?t='+Date.now(),{cache:'no-store'});if(hr.ok)health=await hr.json();}catch(_){}
+    const data=window.pgFunnelEvidence.withRecentSubscription(historical,health);
     ls.textContent='🎨 Rendering...';
     try{ render(data); ls.style.display='none'; }catch(e2){ ls.textContent='❌ Render error: '+e2.message; ls.style.background='#f00'; ls.style.color='#fff'; console.error('Render error:',e2); }
   }catch(e){ ls.textContent='❌ Fetch error: '+e.message; ls.style.background='#f00'; ls.style.color='#fff'; console.error('Fetch error:',e); }

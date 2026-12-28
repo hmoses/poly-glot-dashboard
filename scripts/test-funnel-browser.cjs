@@ -6,6 +6,7 @@ const base=require('../data/analytics.json');
 const production=require('../production-telemetry.js');
 const evidence=require('../funnel-evidence.js');
 const phActual=require('../data/posthog.json');
+const healthActual=require('../data/asc-report-health.json');
 function fixturePH(){
  const rows=[
   {event:'app_opened',count:4},{event:'first_prompt_entered',count:3},{event:'first_provider_handoff',count:2},
@@ -57,12 +58,16 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]])test(name+'
    const a=evidence.acquisition(base);
    await eq(page,'fe-downloads',fmt(a.firstTime));await eq(page,'fe-known-source',fmt(a.attributed));await eq(page,'fe-unknown-source',fmt(a.unknown));
    assert.match(await page.locator('#fe-acquisition-scope').textContent(),new RegExp(a.period.end));
-   const s=evidence.subscription(base);
+   const s=evidence.subscription(evidence.withRecentSubscription(base,healthActual));
+   if(evidence.withRecentSubscription(base,healthActual).subscriptions.event_scope==='recent_ongoing'){
+    await eq(page,'fe-active-trials',fmt(s.activeTrials));await eq(page,'fe-active-paid',fmt(s.activePaid));
+    assert.match(await page.locator('#fe-subscription-scope').textContent(),/not lifetime/);
+   }
    await eq(page,'fe-trial-starts',fmt(s.trialStarts));await eq(page,'stat-funnel-subs',fmt(s.convertedFromTrial));await eq(page,'stat-conversion','—');await eq(page,'stat-convrate','—');await eq(page,'stat-sub-revenue','—');
    const rows=production.qualified(phActual);await eq(page,'ph-first-comparison',fmt(production.count(rows,'first_comparison_completed')));
    assert.equal(await page.locator('#fe-mature-rate').textContent(),'—');
    await page.close();
-   overrides={'/data/analytics.json':sampleApple,'/data/posthog.json':fixturePH()};
+   overrides={'/data/analytics.json':sampleApple,'/data/posthog.json':fixturePH(),'/data/asc-report-health.json':{...healthActual,subscriptions:null}};
    page=await browser.newPage({viewport:{width,height:844},locale:'en-US'});await open(page);
    await eq(page,'fe-trial-starts','5');await eq(page,'fe-trial-converted','3');await eq(page,'fe-paid-starts','4');await eq(page,'fe-paid-offers','1');
    await eq(page,'fe-active-paid','4');await eq(page,'fe-active-trials','2');await eq(page,'stat-funnel-subs','3');await eq(page,'fe-mature-rate','—');await eq(page,'stat-sub-revenue','—');
@@ -74,7 +79,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]])test(name+'
    await page.close();
   }
   const broken=fixturePH();broken.events.first_comparison_completed+=1;
-  overrides={'/data/analytics.json':sampleApple,'/data/posthog.json':broken};
+  overrides={'/data/analytics.json':sampleApple,'/data/posthog.json':broken,'/data/asc-report-health.json':{...healthActual,subscriptions:null}};
   const page=await browser.newPage({viewport:{width:390,height:844}});await open(page);
   await eq(page,'ph-first-comparison','—');await eq(page,'ph-conversion-requests','—');assert.match(await page.locator('#ph-conversion-status').textContent(),/do not reconcile/);assert.match(await page.locator('#pt-status').textContent(),/unavailable/);
   await page.close();

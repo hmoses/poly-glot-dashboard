@@ -19,6 +19,12 @@ class TestAppleState(unittest.TestCase):
         x=summarize_subscription_state([]);self.assertFalse(x["state_report_available"]);self.assertIsNone(x["reported_state_metrics"]["paid"])
         x=summarize_subscription_state([row("Free trials","0")]);self.assertTrue(x["state_report_available"]);self.assertEqual(x["reported_state_metrics"]["freeTrial"],0);self.assertIsNone(x["reported_state_metrics"]["paid"])
         x=summarize_subscription_state([row("Involuntarily churned","5")]);self.assertIsNone(x["reported_state_metrics"]["paid"]);self.assertIsNone(x["reported_state_metrics"]["freeTrial"])
+    def test_observed_singular_state_label(self):
+        x=summarize_subscription_state([row("Free trial","1")])
+        self.assertTrue(x["state_report_available"])
+        self.assertEqual(x["reported_state_metrics"],{"schema":1,"paid":None,"freeTrial":1})
+        p=summarize_subscription_state([row("Paid offer","1"),row("Free trial","2")])
+        self.assertEqual(p["reported_state_metrics"],{"schema":1,"paid":1,"freeTrial":2})
     def test_invalid_or_legacy_dont_become_paid_zero(self):
         legacy={"Date":"2026-12-22","State":"Active","Counts":"42"}
         for bad in [legacy,row("Future metric",2),row("Full price",-1),row("Full price","NaN"),row("Full price",4,"2026-99-99"),row("Full price",True)]:
