@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {acquisition,subscription}=require('../funnel-evidence.js');
+const {acquisition,subscription,withRecentSubscription}=require('../funnel-evidence.js');
 const snapshot=require('../data/analytics.json');
 const row=(source,count,type='First-time download')=>({'Source Type':source,Counts:count,'Download Type':type});
 const model={summary:{total_impressions:1000,total_page_views:450,date_range_start:'2026-09-18',date_range_end:'2026-12-24'},impressions_by_date:{'2026-12-22':1000},page_views_by_date:{'2026-12-23':450},downloads_by_date:{'2026-12-21':9},downloads_by_type:{'First-time download':6,'Redownload':3},raw_downloads:[row('App Store search','4'),row('Unavailable','1'),row('',1),row('Web referrer',3,'Redownload'),row('App Store browse',50,'Auto-update')]};
@@ -43,4 +43,22 @@ test('public saved snapshot: retain exact historical scope; no made-up current/r
  assert.equal(a.period.end,snapshot.summary.date_range_end);
  assert.equal(s.matureTrialPaidRate,null);
  if(!Object.keys(snapshot.subscriptions.events_by_type||{}).length){assert.equal(s.totalEvents,null);assert.equal(s.paidStartsOrReactivations,null);assert.equal(s.trialStarts,null);}
+});
+
+test('live Apple report alias: one active trial, no observed paid category',()=>{
+ const recent={schema:1,checked_at:'2026-12-28T14:00:00Z',scope:'recent_ongoing',total_events:1,events_by_type:{'Free trial start activation':1},events_by_date:{'2026-12-27':1},state_report_date:'2026-12-27',state_report_available:true,reported_state_metrics:{schema:1,paid:null,freeTrial:1},active_by_plan:{'Pro Monthly':1}};
+ const health={schema:1,access:'verified',subscriptions:recent};
+ const historical={...snapshot,subscriptions:{...snapshot.subscriptions,total_events:5,events_by_type:{'Free Trial Starts':5},events_by_date:{'2026-12-22':5},state_report_date:'2026-12-22',state_report_available:true,reported_state_metrics:{schema:1,paid:4,freeTrial:2}}};
+ const merged=withRecentSubscription(historical,health);
+ const r=subscription(merged);
+ assert.equal(r.totalEvents,1);assert.equal(r.trialStarts,1);assert.equal(r.activeTrials,1);
+ assert.equal(r.activePaid,null);assert.equal(r.convertedFromTrial,null);assert.equal(r.matureTrialPaidRate,null);
+ assert.equal(merged.subscriptions.event_scope,'recent_ongoing');
+ assert.equal(historical.subscriptions.total_events,5);
+ assert.equal(merged.summary,historical.summary);assert.equal(merged.subscriptions.plans,historical.subscriptions.plans);
+ assert.equal(withRecentSubscription(historical,{...health,access:'invalid'}),historical);
+ const later={...historical,subscriptions:{...historical.subscriptions,events_by_date:{'2026-12-28':5},state_report_date:'2026-12-28'}};
+ assert.equal(withRecentSubscription(later,health),later);
+ const stale={...health,subscriptions:{...recent,state_report_available:false,reported_state_metrics:{schema:1,paid:null,freeTrial:null}}};
+ assert.equal(subscription(withRecentSubscription(historical,stale)).activePaid,null);
 });

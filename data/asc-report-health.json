@@ -20,5 +20,27 @@
     "page_view_events": 3077,
     "tap_events": 52
   },
-  "scope": "Recent available ongoing reports only; not cumulative totals or unique-user conversion rates."
+  "scope": "Recent available ongoing reports only; not cumulative totals or unique-user conversion rates.",
+  "subscriptions": {
+    "schema": 1,
+    "checked_at": "2026-12-28T14:52:41.382849+00:00",
+    "scope": "recent_ongoing",
+    "total_events": 1,
+    "events_by_type": {
+      "free trial starts": 1
+    },
+    "events_by_date": {
+      "2026-12-27": 1
+    },
+    "state_report_date": "2026-12-27",
+    "state_report_available": true,
+    "reported_state_metrics": {
+      "schema": 1,
+      "paid": null,
+      "freeTrial": 1
+    },
+    "active_by_plan": {
+      "Pro Monthly": 1
+    }
+  }
 }

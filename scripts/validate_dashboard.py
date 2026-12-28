@@ -13,7 +13,7 @@ html = (ROOT / "index.html").read_text(encoding="utf-8")
 py_compile.compile(str(ROOT / "fetch_analytics.py"), doraise=True)
 summary = data["summary"]
 health = json.loads((ROOT / "data/asc-report-health.json").read_text())
-assert set(health) == {"schema","checked_at","access","history_status","downloads","engagement","scope"}
+assert {"schema","checked_at","access","history_status","downloads","engagement","scope"} <= set(health) <= {"schema","checked_at","access","history_status","downloads","engagement","scope","subscriptions"}
 assert health["schema"] == 1 and health["access"] == "verified"
 assert health["history_status"] in ("ready","snapshot_pending")
 assert "not cumulative totals or unique-user conversion rates" in health["scope"]
@@ -22,6 +22,13 @@ assert set(health["engagement"]) == {"period","impression_events","page_view_eve
 for section in ("downloads","engagement"):
     assert health[section]["period"]["start"] <= health[section]["period"]["end"]
     assert all(isinstance(v,int) and v>=0 for k,v in health[section].items() if k!="period")
+if "subscriptions" in health:
+    recent=health["subscriptions"]
+    assert set(recent)=={"schema","checked_at","scope","total_events","events_by_type","events_by_date","state_report_date","state_report_available","reported_state_metrics","active_by_plan"}
+    assert recent["schema"]==1 and recent["scope"]=="recent_ongoing"
+    assert recent["total_events"] is None or sum(recent["events_by_type"].values())==sum(recent["events_by_date"].values())==recent["total_events"]
+    assert set(recent["reported_state_metrics"])=={"schema","paid","freeTrial"}
+    assert all(v is None or type(v) is int and v>=0 for k,v in recent["reported_state_metrics"].items() if k!="schema")
 assert 'id="asc-report-health"' in html and "data/asc-report-health.json" in html
 taps = data.get("taps_by_engagement_type", {})
 downloads = data.get("downloads_by_type", {})

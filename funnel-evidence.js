@@ -32,7 +32,7 @@ function acquisition(data){
 // Analytics Reports event subtypes, not Sales & Trends transaction IDs or StoreKit observations.
 // Missing categories remain unavailable, even when other subscription event types were reported.
 const categories={
- trialStarts:['free trial starts'],
+ trialStarts:['free trial starts','free trial start activation'],
  convertedFromTrial:['full price from free trial','contingent price from free trial'],
  paidStartsOrReactivations:['full price subscription starts','contingent price subscription starts'],
  paidOfferStarts:['paid offer starts']
@@ -75,8 +75,31 @@ function subscription(data){
  result.matureTrialPaidRate=null;
  return result;
 }
+// Keep historical totals intact and select newer independently dated subscription
+// evidence. Never add historical and rolling aggregates or fill missing categories
+// with older values. The recent file contains no raw or private subscriber records.
+function withRecentSubscription(data,health){
+ const recent=health?.subscriptions;
+ if(health?.schema!==1||health?.access!=='verified'||recent?.schema!==1||recent.scope!=='recent_ongoing'||!Number.isFinite(Date.parse(recent.checked_at)))return data;
+ const historical=data?.subscriptions||{},prev=subscription(data),next=subscription({subscriptions:recent});
+ const out={...historical};
+ let changed=false;
+ if(next.totalEvents!==null&&(!prev.lastEvent||prev.totalEvents===null||next.lastEvent>prev.lastEvent)){
+  Object.assign(out,{total_events:recent.total_events,events_by_type:recent.events_by_type,events_by_date:recent.events_by_date,
+   events_by_country:{},raw_events:[],churn:{available:false},event_scope:'recent_ongoing'});
+  changed=true;
+ }
+ if(next.stateDate&&(!prev.stateDate||next.stateDate>prev.stateDate||
+      (next.stateDate===prev.stateDate&&historical.state_report_available!==true))){
+  Object.assign(out,{state_report_date:recent.state_report_date,state_report_available:recent.state_report_available,
+   reported_state_metrics:recent.reported_state_metrics,active_by_plan:recent.active_by_plan||{},raw_state:[],
+   state_scope:'recent_ongoing'});
+  changed=true;
+ }
+ return changed?{...data,subscriptions:out}:data;
+}
 function renderApple(data){
- const a=acquisition(data),s=subscription(data);
+ const a=acquisition(data),s=subscription(data),sub=data?.subscriptions||{};
  const write=(id,v)=>{const element=document.getElementById(id);if(element)element.textContent=String(v);};
  for(const [id,v] of Object.entries({
   'fe-impressions':a.impressions,'fe-pageviews':a.pageViews,'fe-downloads':a.firstTime,'fe-known-source':a.attributed,'fe-unknown-source':a.unknown,
@@ -86,11 +109,11 @@ function renderApple(data){
  write('fe-acquisition-scope',a.period.start&&a.period.end?'Historical Apple snapshot '+a.period.start+' to '+a.period.end+
   ' · Last impression '+(a.last.impressions||'unavailable')+' · Last product-page view '+(a.last.pageViews||'unavailable')+
   ' · Last download '+(a.last.downloads||'unavailable')+'. Recent-only report windows shown above are separate, never added.':'Historical Apple report scope unavailable.');
- write('fe-subscription-scope',s.totalEvents===null?'No reconciled, dated subscription event rows available. Missing data does not establish zero sales.':'Apple subscription events · Last recorded event '+s.lastEvent+'. These are lifecycle event totals, not matched trial cohorts or unique customers.');
+ write('fe-subscription-scope',s.totalEvents===null?'No reconciled, dated subscription event rows available. Missing data does not establish zero sales.':(sub.event_scope==='recent_ongoing'?'Recent available Apple subscription events (not lifetime) · ':'Apple subscription events · ')+'Last recorded event '+s.lastEvent+'. These are lifecycle event totals, not matched trial cohorts or unique customers.');
  write('fe-state-scope',s.stateDate&& (s.activePaid!==null||s.activeTrials!==null)?'Apple subscription-state snapshot: '+s.stateDate+'. State metrics describe subscriptions, not people.':'Dated, classified Apple subscription-state rows unavailable.');
  // Existing cards retain stable IDs but must never imply a conversion rate or revenue estimate.
- write('stat-subs',fmt(s.totalEvents));write('stat-subs-detail','Apple subscription lifecycle events; not active subscriptions');
- write('stat-sub-events',fmt(s.totalEvents));write('stat-sub-events-detail',s.totalEvents===null?'No dated, reconciled Apple event rows; not proof of zero subscriptions':'Apple lifecycle event occurrences (including cancellation and renewal)');
+ write('stat-subs',fmt(s.totalEvents));write('stat-subs-detail',(sub.event_scope==='recent_ongoing'?'Recent Apple lifecycle events (not lifetime)':'Apple subscription lifecycle events')+'; not active subscriptions');
+ write('stat-sub-events',fmt(s.totalEvents));write('stat-sub-events-detail',s.totalEvents===null?'No dated, reconciled Apple event rows; not proof of zero subscriptions':(sub.event_scope==='recent_ongoing'?'Recent-only Apple lifecycle events (not lifetime)':'Apple lifecycle event occurrences (including cancellation and renewal)'));
  write('stat-sub-active',fmt(s.activePaid));write('stat-sub-active-detail',s.activePaid===null?'Paid-state metric unavailable':'Apple paid-state observations, '+s.stateDate);
  write('stat-sub-revenue','—');write('stat-sub-revenue-detail','Authoritative financial/MRR data only in Private Operations; not estimated from event counts');
  write('stat-purchases',Array.isArray(data?.raw_purchases)&&data.raw_purchases.length?fmt(integer(data.summary?.total_purchases)):'—');
@@ -98,7 +121,7 @@ function renderApple(data){
  write('stat-conversion','—');write('stat-convrate','—');
  return {acquisition:a,subscription:s};
 }
-const api={acquisition,subscription,renderApple};
+const api={acquisition,subscription,withRecentSubscription,renderApple};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.pgFunnelEvidence=api;
 })(typeof window!=='undefined'?window:null);

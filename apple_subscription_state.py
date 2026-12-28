@@ -6,6 +6,7 @@ No inference from legacy labels, missing rows, or historical event totals.
 from datetime import date
 from collections import defaultdict
 import re
+from apple_subscription_events import STATE_ALIAS, canonical
 
 PAID = {"paid offers", "full price", "preserved price", "contingent price"}
 TRIAL = "free trials"
@@ -24,7 +25,7 @@ def _day(row):
 
 def _metric(row):
     value = row.get("State Metric") or ""
-    return " ".join(str(value).lower().split())
+    return canonical(value, STATE_ALIAS)
 
 def _count(row):
     count = row.get("Counts")
