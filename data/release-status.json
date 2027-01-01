@@ -1,19 +1,15 @@
 {
   "schema": 1,
   "source": "app_store_connect",
-  "checked_at": "2026-12-27T04:18:23.323414+00:00",
+  "checked_at": "2027-01-01T19:51:03.395189+00:00",
   "platforms": {
     "ios": {
       "public": {
-        "version": "1.1.23",
-        "build": 1232,
+        "version": "1.1.26",
+        "build": 1280,
         "state": "READY_FOR_SALE"
       },
-      "pending": {
-        "version": "1.1.25",
-        "build": 1260,
-        "state": "DEVELOPER_REJECTED"
-      }
+      "pending": null
     },
     "macos": {
       "public": {
@@ -23,8 +19,8 @@
       },
       "pending": {
         "version": "3.19",
-        "build": 1259,
-        "state": "DEVELOPER_REJECTED"
+        "build": 1279,
+        "state": "WAITING_FOR_REVIEW"
       }
     }
   }
